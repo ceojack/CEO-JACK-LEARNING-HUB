@@ -9,6 +9,8 @@ import { createClient } from "@/src/utils/supabase/client";
 import { switchToGoogleAccount } from "@/src/utils/supabase/google-account";
 import { isSupabaseConfigured } from "@/src/utils/supabase/config";
 import { LearnerActiveTimeCard } from "@/src/components/active-time";
+import { LearnerWarnings } from "@/src/components/learner-warnings";
+import { LiveClock } from "@/src/components/live-clock";
 
 type LearnerProfile = { displayName?: string; hobby?: string; level?: string; learningLevel?: string; ageGroup?: string; interests?: string[]; goals?: string[] };
 type SignedInUser = { email?: string; fullName?: string; avatarUrl?: string };
@@ -165,6 +167,7 @@ export default function DashboardPage() {
           <nav className="ml-5 hidden items-center gap-4 text-[11px] font-semibold text-slate-300 min-[1121px]:flex" aria-label="Main navigation"><Link href="/dashboard" className="hover:text-white">Dashboard</Link><Link href="/lesson" className="hover:text-white">Lessons</Link><Link href="/profile" className="hover:text-white">Profile</Link>{isSupabaseConfigured() ? <form action="/auth/signout" method="post"><button type="submit" className="min-h-9 rounded-md border border-white/10 px-3 text-slate-300 hover:bg-white/5 hover:text-white">Logout</button></form> : null}</nav>
           <div className={"dashboard-breadcrumb [color:#8694ac] [font-size:11px] [font-weight:600] [&_span]:[margin:0_8px] [&_span]:[color:#536078] max-[850px]:[display:none] max-[620px]:[font-size:9px] max-[420px]:[max-width:115px] max-[420px]:[overflow:hidden] max-[420px]:[text-overflow:ellipsis] max-[420px]:[white-space:nowrap]"}>Learning Space <span>/</span> My dashboard</div>
           <div className={"dashboard-topbar-actions [display:flex] [align-items:center] [gap:13px] [margin-left:auto] max-[850px]:[gap:8px] max-[420px]:[gap:5px]"}>
+            <LiveClock className="hidden min-[360px]:grid max-[850px]:justify-items-center" />
             <Link href="/ai" className={"dashboard-top-action [display:inline-flex] [min-height:36px] [align-items:center] [gap:8px] [padding:0_13px] [border:1px_solid_rgba(155,123,255,.24)] [border-radius:9px] [background:rgba(155,123,255,.08)] ![color:#d2c8ff] [font-size:10px] [font-weight:700] [&_span]:[color:#b7a5ff] max-[620px]:[min-height:32px] max-[620px]:[gap:5px] max-[620px]:[padding-inline:8px] max-[620px]:[font-size:8px] max-[420px]:[width:33px] max-[420px]:[justify-content:center] max-[420px]:[overflow:hidden] max-[420px]:[padding-inline:0] max-[420px]:[font-size:0] max-[420px]:[&_span]:[font-size:15px]"}><span>✦</span> Ask CEO JACK AI</Link>
             <div className={"dashboard-account-menu [position:relative] [display:flex] [align-items:center]"}>
               <Link className={"dashboard-account-trigger [display:inline-flex] [align-items:center] [gap:6px] [padding:3px] [border:0] [border-radius:999px] [background:transparent] [color:#aebbd0] [cursor:pointer] [&:hover]:[outline:2px_solid_rgba(182,165,255,.65)] [&:hover]:[outline-offset:2px] [&:focus-visible]:[outline:2px_solid_rgba(182,165,255,.65)] [&:focus-visible]:[outline-offset:2px]"} href="/profile" aria-label={`Open profile for ${profileName}`}>
@@ -201,6 +204,7 @@ export default function DashboardPage() {
           </section>
 
           <LearnerActiveTimeCard />
+          <LearnerWarnings />
 
           <section className={"dashboard-overview [display:grid] [grid-template-columns:repeat(3,minmax(0,1fr))] [gap:13px] [margin-top:18px] max-[620px]:[grid-template-columns:1fr] max-[620px]:[gap:8px] max-[620px]:[margin-top:12px]"} aria-label="Your learning overview">
             <article className={"overview-card overview-progress [display:flex] [min-height:92px] [align-items:center] [gap:13px] [padding:16px] [border:1px_solid_var(--dash-line)] [border-radius:14px] [background:linear-gradient(145deg,rgba(20,30,52,.94),rgba(15,24,42,.96))] [&_>_div]:[display:grid] [&_>_div]:[min-width:0] [&_strong]:[margin-top:2px] [&_strong]:[font-family:'Clash_Display',sans-serif] [&_strong]:[font-size:17px] [&_small]:[overflow:hidden] [&_small]:[margin-top:1px] [&_small]:[color:#8e9bb2] [&_small]:[font-size:9px] [&_small]:[text-overflow:ellipsis] [&_small]:[white-space:nowrap] max-[620px]:[min-height:76px]"}><span className={"overview-icon [display:grid] [width:38px] [height:38px] [flex:0_0_38px] [place-items:center] [border-radius:11px] [background:rgba(155,123,255,.13)] [color:#b9a6ff] [font-size:19px]"}>◷</span><div><span className={"overview-label [color:#8290a9] [font-size:8px] [font-weight:800] [letter-spacing:.12em]"}>PROGRESS</span><strong>{lessonComplete ? "100%" : "0%"}</strong><small>{lessonComplete ? "You’ve completed your first lesson" : "Start your first lesson"}</small></div></article>

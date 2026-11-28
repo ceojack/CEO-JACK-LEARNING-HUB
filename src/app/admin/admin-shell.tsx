@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { LiveClock } from "@/src/components/live-clock";
 
 const navGroups = [
   { title: "WORKSPACE", items: [
@@ -46,7 +47,7 @@ export function AdminShell({ children, adminName, adminEmail }: { children: Reac
           <button className="grid size-10 shrink-0 place-content-center gap-1 rounded-lg border border-white/10 bg-white/[.03] min-[901px]:hidden" onClick={() => setMenuOpen(true)} type="button" aria-label="Open admin navigation" aria-expanded={menuOpen}><span className="h-0.5 w-4 bg-white"/><span className="h-0.5 w-4 bg-white"/><span className="h-0.5 w-4 bg-white"/></button>
           <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-slate-200 sm:text-sm">CEO JACK Learning Hub <span className="text-slate-600">/</span> Admin</p></div>
           <form action="/admin/users" className="hidden w-[min(290px,28vw)] sm:block"><label className="sr-only" htmlFor="admin-search">Search users</label><input id="admin-search" name="q" placeholder="Search users…" className="h-10 w-full rounded-xl border border-white/10 bg-white/[.035] px-3 text-xs text-white outline-none placeholder:text-slate-600 focus:border-indigo-300/50 focus:ring-2 focus:ring-indigo-400/10" /></form>
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full border border-indigo-300/25 bg-indigo-400/10 text-xs font-bold text-indigo-100">{initial}</span><span className="hidden min-w-0 sm:grid"><strong className="max-w-[150px] truncate text-xs">{adminName}</strong><small className="max-w-[150px] truncate text-[10px] text-slate-500">{adminEmail}</small></span><form action="/auth/signout" method="post" className="hidden md:block"><button type="submit" className="min-h-9 rounded-lg border border-white/10 px-3 text-[11px] font-semibold text-slate-300 hover:bg-white/[.05] hover:text-white">Logout</button></form></div>
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3"><LiveClock className="hidden min-[360px]:grid max-[500px]:justify-items-center" /><span className="grid size-9 shrink-0 place-items-center rounded-full border border-indigo-300/25 bg-indigo-400/10 text-xs font-bold text-indigo-100">{initial}</span><span className="hidden min-w-0 sm:grid"><strong className="max-w-[150px] truncate text-xs">{adminName}</strong><small className="max-w-[150px] truncate text-[10px] text-slate-500">{adminEmail}</small></span><form action="/auth/signout" method="post" className="hidden md:block"><button type="submit" className="min-h-9 rounded-lg border border-white/10 px-3 text-[11px] font-semibold text-slate-300 hover:bg-white/[.05] hover:text-white">Logout</button></form></div>
         </header>
         <main className="mx-auto w-full max-w-[1480px] p-4 sm:p-7 lg:p-9">{children}</main>
       </div>
