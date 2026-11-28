@@ -123,14 +123,12 @@ export function ResetPasswordForm() {
         const params = new URLSearchParams(window.location.search);
         const providerError = params.get("error_description") ?? params.get("error");
         if (providerError) throw new Error("This reset link is invalid or has expired. Request a new one below.");
-        // The shared Supabase browser client processes PKCE codes during initialization.
-        // Recovery links are routed through /auth/callback so the code is exchanged once
-        // on the server before this page loads.
-        const { data, error: userError } = await createClient().auth.getUser();
-        if (userError) throw userError;
+        const response = await fetch("/api/auth/password-recovery", { cache: "no-store" });
+        if (!response.ok) throw new Error("We couldn’t verify this reset link. Request a new one below.");
+        const recovery = await response.json() as { valid?: boolean; email?: string };
         if (!active) return;
-        if (data.user) {
-          setEmail(data.user.email ?? "");
+        if (recovery.valid) {
+          setEmail(recovery.email ?? "");
           setLinkReady(true);
         } else {
           setError("This reset link is invalid or has expired. Request a new one below.");
@@ -162,6 +160,10 @@ export function ResetPasswordForm() {
     try {
       const { error: requestError } = await withAuthRequestTimeout(createClient().auth.resetPasswordForEmail(email.trim(), { redirectTo: getResetRedirectUrl() }));
       if (requestError) throw requestError;
+      void fetch("/api/auth/password-recovery", { method: "DELETE" });
+      setLinkReady(false);
+      setPassword("");
+      setConfirmPassword("");
       setSecondsLeft(60);
       setResendNotice("Reset link resent! Check your inbox and spam.");
     } catch (caught) {
@@ -190,13 +192,22 @@ export function ResetPasswordForm() {
     try {
       const { data, error: updateError } = await withAuthRequestTimeout(createClient().auth.updateUser({ password }));
       if (updateError) throw updateError;
+      void fetch("/api/auth/password-recovery", { method: "DELETE" });
       if (data.user?.id) {
         // Profile tracking is best-effort: a missing row must not block a successful password reset.
         await createClient().from("profiles").update({ password_last_changed_at: new Date().toISOString() }).eq("id", data.user.id);
       }
       setSuccess(true);
     } catch (caught) {
-      setError(caught instanceof AuthRequestTimeoutError ? "The request took too long. Check your connection and try again." : caught instanceof Error && /session|token|expired/i.test(caught.message) ? "This reset link has expired or was already used. Request a new reset link and try again." : caught instanceof Error ? caught.message : "We couldn’t update your password. Please try again.");
+      if (caught instanceof Error && /session|token|expired/i.test(caught.message)) {
+        setLinkReady(false);
+        setPassword("");
+        setConfirmPassword("");
+        void fetch("/api/auth/password-recovery", { method: "DELETE" });
+        setError("Your password reset session expired. Request a fresh link and open the newest email once.");
+      } else {
+        setError(caught instanceof AuthRequestTimeoutError ? "The request took too long. Check your connection and try again." : caught instanceof Error ? caught.message : "We couldn’t update your password. Please try again.");
+      }
     } finally {
       setSubmitting(false);
     }

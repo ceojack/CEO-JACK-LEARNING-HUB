@@ -4,6 +4,7 @@ import { isAdminEmail } from '@/src/utils/supabase/admin'
 
 const emailOtpTypes = ['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email'] as const
 type EmailOtpType = (typeof emailOtpTypes)[number]
+const recoveryCookieName = 'ceojack_password_recovery'
 
 function isEmailOtpType(value: string | null): value is EmailOtpType {
   return value !== null && emailOtpTypes.includes(value as EmailOtpType)
@@ -19,7 +20,23 @@ function redirectWithError(origin: string, isRecovery: boolean, message: string)
   const errorUrl = new URL(destination, origin)
   if (!isRecovery) errorUrl.searchParams.set('mode', 'signin')
   errorUrl.searchParams.set('error', message)
-  return NextResponse.redirect(errorUrl)
+  const response = NextResponse.redirect(errorUrl)
+  if (isRecovery) response.cookies.set(recoveryCookieName, '', { httpOnly: true, secure: origin.startsWith('https://'), sameSite: 'lax', path: '/', maxAge: 0 })
+  return response
+}
+
+function redirectAfterAuth(destination: URL, origin: string, isRecovery: boolean) {
+  const response = NextResponse.redirect(destination)
+  if (isRecovery) {
+    response.cookies.set(recoveryCookieName, 'verified', {
+      httpOnly: true,
+      secure: origin.startsWith('https://'),
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 15 * 60,
+    })
+  }
+  return response
 }
 
 export async function GET(request: Request) {
@@ -45,14 +62,14 @@ export async function GET(request: Request) {
       const { error } = await supabase.auth.exchangeCodeForSession(code)
       if (error) throw error
       const { data } = await supabase.auth.getUser()
-      return NextResponse.redirect(new URL(isRecovery ? next : await getAuthenticatedNext(supabase, data.user?.id, data.user?.email), origin))
+      return redirectAfterAuth(new URL(isRecovery ? next : await getAuthenticatedNext(supabase, data.user?.id, data.user?.email), origin), origin, isRecovery)
     }
 
     if (tokenHash && isEmailOtpType(type)) {
       const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
       if (error) throw error
       const { data } = await supabase.auth.getUser()
-      return NextResponse.redirect(new URL(isRecovery ? next : await getAuthenticatedNext(supabase, data.user?.id, data.user?.email), origin))
+      return redirectAfterAuth(new URL(isRecovery ? next : await getAuthenticatedNext(supabase, data.user?.id, data.user?.email), origin), origin, isRecovery)
     }
 
     return redirectWithError(
