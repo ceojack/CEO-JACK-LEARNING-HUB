@@ -15,18 +15,29 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  let activeUserId: string | null = null;
-  if (isSupabaseConfigured()) {
-    const supabase = await createClient();
-    const { data } = await supabase.auth.getClaims();
-    if (!data?.claims?.sub) redirect("/auth?mode=signin&next=%2Fdashboard");
-    if (isAdminEmail(data.claims.email) && data.claims.aal !== "aal2") redirect("/auth/mfa?next=%2Fdashboard");
-    if (data.claims.aal !== "aal2") {
-      const { data: profile } = await supabase.from("profiles").select("mfa_enabled").eq("id", String(data.claims.sub)).maybeSingle();
-      if (profile?.mfa_enabled) redirect("/auth/mfa?next=%2Fdashboard");
-    }
-    activeUserId = String(data.claims.sub);
+  if (!isSupabaseConfigured()) redirect("/auth?mode=signin&next=%2Fdashboard");
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  const userId = claims?.sub;
+  if (!claims || typeof userId !== "string") redirect("/auth?mode=signin&next=%2Fdashboard");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, email, mfa_enabled")
+    .eq("id", userId)
+    .maybeSingle();
+
+  const isAdmin = isAdminEmail(claims.email) || (profile?.role === "admin" && isAdminEmail(profile.email));
+  if (isAdmin) {
+    if (claims.aal !== "aal2") redirect("/auth/mfa?next=%2Fadmin");
+    redirect("/admin");
   }
 
-  return <>{activeUserId ? <ActiveTimeTracker userId={activeUserId} /> : null}{children}</>;
+  if (claims.aal !== "aal2" && profile?.mfa_enabled) {
+    redirect("/auth/mfa?next=%2Fdashboard");
+  }
+
+  return <><ActiveTimeTracker userId={userId} />{children}</>;
 }

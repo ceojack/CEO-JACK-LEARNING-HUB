@@ -7,11 +7,8 @@ export async function POST(request: Request) {
   const auth = await getAuthenticatedClient(request);
   if (!auth) return NextResponse.json({ error: "Sign in to record activity." }, { status: 401 });
 
-  const body = await request.json().catch(() => ({})) as { timezoneOffset?: unknown };
-  const suppliedOffset = typeof body.timezoneOffset === "number" && Number.isFinite(body.timezoneOffset) ? body.timezoneOffset : 0;
-  const timezoneOffset = Math.max(-840, Math.min(840, Math.trunc(suppliedOffset)));
   const now = new Date();
-  const activityDate = new Date(now.getTime() - timezoneOffset * 60_000).toISOString().slice(0, 10);
+  const activityDate = now.toISOString().slice(0, 10);
   const table = auth.supabase.from("activity_daily");
   let { data: row, error } = await table.select("active_seconds,last_active_at").eq("user_id", auth.userId).eq("activity_date", activityDate).maybeSingle();
   if (error) return NextResponse.json({ error: "Active time could not be saved." }, { status: 502 });

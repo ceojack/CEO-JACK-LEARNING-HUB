@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { SiteFooter } from "@/src/components/footer";
 import { SiteLogoMark } from "@/src/components/site-logo-mark";
@@ -18,6 +19,7 @@ type LearnerProfile = { level?: string; learningLevel?: string; hobby?: string; 
 type AccountUser = { email?: string; fullName?: string; avatarUrl?: string };
 
 export default function ProfilePage() {
+  const router = useRouter();
   const [user, setUser] = useState<AccountUser | null>(null);
   const [fullName, setFullName] = useState("");
   const [hobby, setHobby] = useState("");
@@ -158,20 +160,9 @@ export default function ProfilePage() {
     }
     setPasswordHelpBusy(true);
     setPasswordHelpError(false);
-    setPasswordHelpStatus("Sending a reset link…");
-    try {
-      const { error: resetError } = await createClient().auth.resetPasswordForEmail(user.email, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-      if (resetError) throw resetError;
-      setPasswordHelpStatus("Reset link sent! Check your email.");
-    } catch (resetError) {
-      console.error("Could not send password reset link:", resetError);
-      setPasswordHelpError(true);
-      setPasswordHelpStatus(resetError instanceof Error ? resetError.message : "The reset link could not be sent. Please try again.");
-    } finally {
-      setPasswordHelpBusy(false);
-    }
+    setPasswordHelpStatus("Opening the Supabase password reset flow…");
+    router.push(`/forgot-password?email=${encodeURIComponent(user.email)}`);
+    setPasswordHelpBusy(false);
   }
 
   async function switchAccount() {
@@ -247,7 +238,7 @@ export default function ProfilePage() {
                 <li className={(selectedGoals.length ? "complete [&_>_span]:[border-color:rgba(119,216,168,.35)] [&_>_span]:[background:rgba(119,216,168,.12)] [&_>_span]:[color:#8fe0b6]" : "")}><span>{selectedGoals.length ? "✓" : "6"}</span> Learning goals</li>
               </ul>
             </section>
-            <section className={"profile-security-card [&_h2]:[margin:5px_0_4px] [&_h2]:[font-family:'Clash_Display',sans-serif] [&_h2]:[font-size:15px] [&_h2]:[letter-spacing:-.02em] [&_p]:[margin:0] [&_p]:[color:#9eabc1] [&_p]:[font-size:10px] [&_p]:[line-height:1.6] [display:flex] [align-items:flex-start] [gap:12px] [padding:17px] [border:1px_solid_rgba(99,133,255,.16)] [border-radius:14px] [background:linear-gradient(130deg,rgba(99,133,255,.09),rgba(155,123,255,.045))] [&_a]:[display:inline-flex] [&_a]:[align-items:center] [&_a]:[gap:7px] [&_a]:[margin-top:12px] [&_a]:[color:#c4b5ff] [&_a]:[font-size:10px] [&_a]:[font-weight:700]"} aria-labelledby="profile-security-title"><span className={"profile-security-icon [display:grid] [width:34px] [height:34px] [flex:0_0_34px] [place-items:center] [border-radius:10px] [background:rgba(99,133,255,.15)] [color:#a8bbff] [font-size:19px]"} aria-hidden="true">⌑</span><div><span className={"profile-panel-kicker [color:#b7a5ff] [font-size:9px] [font-weight:800] [letter-spacing:.15em]"}>ACCOUNT SECURITY</span><h2 id="profile-security-title">Keep your account secure</h2><p>Request a password reset link without leaving your profile.</p><button className={"profile-password-help [display:inline-flex] [min-height:34px] [align-items:center] [gap:8px] [margin-top:11px] [padding:0_11px] [border:1px_solid_rgba(155,123,255,.28)] [border-radius:8px] [background:rgba(155,123,255,.1)] [color:#d9d0ff] [font:inherit] [font-size:10px] [font-weight:700] [cursor:pointer] [&:hover]:[background:rgba(155,123,255,.2)]"} type="button" onClick={() => { setPasswordHelpStatus(""); setPasswordHelpOpen(true); }}>Password help <span aria-hidden="true">→</span></button><AccountSecurity /></div></section>
+            <section className={"profile-security-card [&_h2]:[margin:5px_0_4px] [&_h2]:[font-family:'Clash_Display',sans-serif] [&_h2]:[font-size:15px] [&_h2]:[letter-spacing:-.02em] [&_p]:[margin:0] [&_p]:[color:#9eabc1] [&_p]:[font-size:10px] [&_p]:[line-height:1.6] [display:flex] [align-items:flex-start] [gap:12px] [padding:17px] [border:1px_solid_rgba(99,133,255,.16)] [border-radius:14px] [background:linear-gradient(130deg,rgba(99,133,255,.09),rgba(155,123,255,.045))] [&_a]:[display:inline-flex] [&_a]:[align-items:center] [&_a]:[gap:7px] [&_a]:[margin-top:12px] [&_a]:[color:#c4b5ff] [&_a]:[font-size:10px] [&_a]:[font-weight:700]"} aria-labelledby="profile-security-title"><span className={"profile-security-icon [display:grid] [width:34px] [height:34px] [flex:0_0_34px] [place-items:center] [border-radius:10px] [background:rgba(99,133,255,.15)] [color:#a8bbff] [font-size:19px]"} aria-hidden="true">⌑</span><div><span className={"profile-panel-kicker [color:#b7a5ff] [font-size:9px] [font-weight:800] [letter-spacing:.15em]"}>ACCOUNT SECURITY</span><h2 id="profile-security-title">Keep your account secure</h2><p>Request a password reset code without leaving your profile.</p><button className={"profile-password-help [display:inline-flex] [min-height:34px] [align-items:center] [gap:8px] [margin-top:11px] [padding:0_11px] [border:1px_solid_rgba(155,123,255,.28)] [border-radius:8px] [background:rgba(155,123,255,.1)] [color:#d9d0ff] [font:inherit] [font-size:10px] [font-weight:700] [cursor:pointer] [&:hover]:[background:rgba(155,123,255,.2)]"} type="button" onClick={() => { setPasswordHelpStatus(""); setPasswordHelpOpen(true); }}>Password help <span aria-hidden="true">→</span></button><AccountSecurity /></div></section>
           </aside>
         </div>
       </main>
@@ -257,8 +248,8 @@ export default function ProfilePage() {
             <button className={"profile-modal-close [position:absolute] [top:13px] [right:13px] [display:grid] [width:34px] [height:34px] [place-items:center] [border:1px_solid_rgba(255,255,255,.1)] [border-radius:9px] [background:rgba(255,255,255,.04)] [color:#e7eaff] [font-size:22px] [cursor:pointer]"} type="button" aria-label="Close password help" onClick={() => setPasswordHelpOpen(false)}>×</button>
             <span className={"profile-panel-kicker [color:#b7a5ff] [font-size:9px] [font-weight:800] [letter-spacing:.15em]"}>ACCOUNT SECURITY</span>
             <h2 id="password-help-title">Password Help</h2>
-            <p>We’ll send a secure password reset link to the email address used for your account.</p>
-            <button className={"profile-save-button [display:inline-flex] [min-height:40px] [align-items:center] [justify-content:center] [gap:10px] [padding:0_14px] [border:1px_solid_rgba(155,173,255,.4)] [border-radius:9px] [background:linear-gradient(120deg,#6385ff,#8068eb)] [box-shadow:0_7px_20px_rgba(89,89,220,.18)] [color:white] [font-size:11px] [font-weight:750] [cursor:pointer] [transition:transform_.18s,filter_.18s] [&:hover:not(:disabled)]:[transform:translateY(-1px)] [&:hover:not(:disabled)]:[filter:brightness(1.08)] [&:disabled]:[opacity:.55] [&:disabled]:[cursor:wait] [width:100%] max-[560px]:[width:100%]"} type="button" onClick={() => void sendPasswordHelp()} disabled={passwordHelpBusy}>{passwordHelpBusy ? "Sending link…" : "Change Password"}<span aria-hidden="true">→</span></button>
+            <p>We’ll send a one-time confirmation code to the email address used for your account.</p>
+            <button className={"profile-save-button [display:inline-flex] [min-height:40px] [align-items:center] [justify-content:center] [gap:10px] [padding:0_14px] [border:1px_solid_rgba(155,173,255,.4)] [border-radius:9px] [background:linear-gradient(120deg,#6385ff,#8068eb)] [box-shadow:0_7px_20px_rgba(89,89,220,.18)] [color:white] [font-size:11px] [font-weight:750] [cursor:pointer] [transition:transform_.18s,filter_.18s] [&:hover:not(:disabled)]:[transform:translateY(-1px)] [&:hover:not(:disabled)]:[filter:brightness(1.08)] [&:disabled]:[opacity:.55] [&:disabled]:[cursor:wait] [width:100%] max-[560px]:[width:100%]"} type="button" onClick={() => void sendPasswordHelp()} disabled={passwordHelpBusy}>{passwordHelpBusy ? "Opening reset flow…" : "Change Password"}<span aria-hidden="true">→</span></button>
             <p className={(`profile-modal-status [min-height:18px] ![margin:12px_0_0] ![color:#8fe0b6]${passwordHelpError ? "error [color:#ff9fac] ![color:#ff9fac]" : ""}`)} role="status" aria-live="polite">{passwordHelpStatus}</p>
           </section>
         </div>

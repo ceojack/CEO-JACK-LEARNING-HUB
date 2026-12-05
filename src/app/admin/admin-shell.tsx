@@ -8,6 +8,7 @@ import { LiveClock } from "@/src/components/live-clock";
 const navGroups = [
   { title: "WORKSPACE", items: [
     { href: "/admin", label: "Overview", icon: "⌂" },
+    { href: "/admin/analytics", label: "Analytics", icon: "▥" },
     { href: "/admin/users", label: "Users", icon: "♙" },
     { href: "/admin/courses", label: "Courses", icon: "▤" },
     { href: "/admin/enrollments", label: "Enrollments", icon: "⇄" },

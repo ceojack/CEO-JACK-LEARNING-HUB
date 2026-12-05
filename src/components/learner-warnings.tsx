@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatWorldDate } from "@/src/utils/world-time";
 
 type Warning = { id: string; title: string; message: string; severity: "notice" | "warning" | "urgent"; created_at: string };
 
@@ -26,7 +27,7 @@ export function LearnerWarnings() {
     {warnings.map((warning) => <article key={warning.id} className={`rounded-xl border p-4 ${warning.severity === "urgent" ? "border-red-300/25 bg-red-300/10" : warning.severity === "warning" ? "border-amber-300/20 bg-amber-300/5" : "border-sky-300/20 bg-sky-300/5"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{warning.title}</h2><span className="text-xs font-bold uppercase tracking-wide text-slate-300">{warning.severity}</span></div>
       <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-200">{warning.message}</p>
-      <p className="mt-2 text-xs text-slate-400">Learning team · {new Date(warning.created_at).toLocaleDateString()}</p>
+      <p className="mt-2 text-xs text-slate-400">Learning team · {formatWorldDate(warning.created_at)} UTC</p>
     </article>)}
   </section>;
 }

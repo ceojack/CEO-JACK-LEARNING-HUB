@@ -1,4 +1,5 @@
 import type { VerifiedMemberCardData, VerifiedMemberTheme } from '@/src/utils/verified-member'
+import { getWorldYear } from '@/src/utils/world-time'
 
 function drawRoundedRect(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
   context.beginPath();
@@ -126,7 +127,7 @@ export async function drawVerifiedCard(card: VerifiedMemberCardData, qrDataUrl: 
 
   context.fillStyle = "rgba(255,255,255,.87)";
   context.font = "700 15px Arial, sans-serif";
-  context.fillText(`MEMBER SINCE ${new Date(card.createdAt ?? Date.now()).getFullYear()}`, 62, 594);
+  context.fillText(`MEMBER SINCE ${getWorldYear(new Date(card.createdAt ?? Date.now()))}`, 62, 594);
   context.font = "500 17px Arial, sans-serif";
   context.fillStyle = "rgba(255,255,255,.72)";
   context.fillText("ceojacklearninghub.com", 62, 622);

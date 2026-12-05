@@ -49,7 +49,7 @@ export function ActiveTimeTracker({ userId }: { userId: string }) {
     const heartbeat = async () => {
       if (stopped || document.visibilityState !== "visible" || Date.now() - lastInteraction.current > 60_000) return;
       try {
-        await fetch("/api/activity/heartbeat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ timezoneOffset: new Date().getTimezoneOffset() }), cache: "no-store", keepalive: true });
+        await fetch("/api/activity/heartbeat", { method: "POST", cache: "no-store", keepalive: true });
       } catch { /* A later heartbeat will retry. */ }
     };
     const resume = () => { touch(); void heartbeat(); };
@@ -79,7 +79,7 @@ export function LearnerActiveTimeCard() {
     let stopped = false;
     const load = async () => {
       try {
-        const response = await fetch(`/api/activity/summary?timezoneOffset=${new Date().getTimezoneOffset()}`, { cache: "no-store" });
+        const response = await fetch("/api/activity/summary", { cache: "no-store" });
         if (!response.ok) return;
         const result = await response.json();
         if (!stopped) setSummary({ ...result, syncedAt: Date.now() });
@@ -92,6 +92,6 @@ export function LearnerActiveTimeCard() {
 
   return <section aria-label="Your active learning time" className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-indigo-300/10 bg-gradient-to-r from-[#111a31] to-[#131b36] px-5 py-4 text-slate-100">
     <div><p className="text-[9px] font-extrabold tracking-[.16em] text-violet-300">YOUR LEARNING TIME</p><p className="mt-1 text-xs text-slate-400">Counted while this page is visible and recently active.</p></div>
-    <div className="flex gap-6"><div><p className="text-[9px] text-slate-500">Today</p><p className="text-sm font-semibold">{summary ? <LiveDuration key={`${summary.syncedAt}-today`} seconds={summary.todaySeconds} /> : "—"}</p></div><div><p className="text-[9px] text-slate-500">Total</p><p className="text-sm font-semibold">{summary ? <LiveDuration key={`${summary.syncedAt}-total`} seconds={summary.totalSeconds} /> : "—"}</p></div></div>
+    <div className="flex gap-6"><div><p className="text-[9px] text-slate-500">Today · UTC</p><p className="text-sm font-semibold">{summary ? <LiveDuration key={`${summary.syncedAt}-today`} seconds={summary.todaySeconds} /> : "—"}</p></div><div><p className="text-[9px] text-slate-500">Total</p><p className="text-sm font-semibold">{summary ? <LiveDuration key={`${summary.syncedAt}-total`} seconds={summary.totalSeconds} /> : "—"}</p></div></div>
   </section>;
 }

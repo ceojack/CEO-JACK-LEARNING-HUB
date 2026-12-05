@@ -3,12 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/src/utils/supabase/client";
+import { formatWorldDateTime } from "@/src/utils/world-time";
 
 type Profile = { full_name: string | null; email: string; role: string };
 type Settings = {
-  site: string;
-  email: string;
-  description: string;
   currency: "USD" | "CAD" | "GBP" | "EUR";
   defaultCategory: string;
   defaultStatus: "draft" | "published";
@@ -17,9 +15,6 @@ type Settings = {
 };
 type AuditEvent = { id: string; action: string; target_type: string; target_id: string | null; details: Record<string, unknown>; created_at: string };
 const defaults: Settings = {
-  site: "CEO JACK Learning Hub",
-  email: "info@ceojacklearninghub.com",
-  description: "Practical learning for future-ready skills.",
   currency: "USD",
   defaultCategory: "",
   defaultStatus: "draft",
@@ -119,10 +114,10 @@ export function SettingsClient({ profile }: { profile: Profile }) {
       if (!response.ok) throw new Error(result.error || `Could not export ${kind}`);
       if (kind === "users") {
         const users = result.users ?? [];
-        downloadCsv("ceo-jack-users.csv", ["Name", "Email", "Role", "Joined"], users.map((user: { full_name: string | null; email: string; role: string; created_at: string }) => [user.full_name, user.email, user.role, user.created_at]));
+        downloadCsv("ceo-jack-users.csv", ["Name", "Email", "Role", "Joined (UTC)"], users.map((user: { full_name: string | null; email: string; role: string; created_at: string }) => [user.full_name, user.email, user.role, user.created_at]));
       } else {
         const rows = result.rows ?? [];
-        downloadCsv("ceo-jack-enrollments.csv", ["Learner", "Email", "Course", "Enrolled"], rows.map((row: { profile?: { full_name: string | null; email: string } | null; course?: { title: string } | null; enrolled_at: string }) => [row.profile?.full_name, row.profile?.email, row.course?.title, row.enrolled_at]));
+        downloadCsv("ceo-jack-enrollments.csv", ["Learner", "Email", "Course", "Enrolled (UTC)"], rows.map((row: { profile?: { full_name: string | null; email: string } | null; course?: { title: string } | null; enrolled_at: string }) => [row.profile?.full_name, row.profile?.email, row.course?.title, row.enrolled_at]));
       }
       setNotice(`${kind === "users" ? "User" : "Enrollment"} CSV exported.`);
     } catch (cause) {
@@ -148,14 +143,6 @@ export function SettingsClient({ profile }: { profile: Profile }) {
   return <section className="mx-auto max-w-5xl space-y-6 text-white">
     <header><p className="text-sm text-indigo-300">Workspace</p><h1 className="mt-1 text-3xl font-bold">Admin settings</h1><p className="mt-2 text-sm text-slate-400">Manage platform preferences, security, and operations.</p></header>
     {notice && <p role="status" className="rounded-xl border border-indigo-300/15 bg-indigo-400/[.08] px-4 py-3 text-sm text-indigo-100">{notice}</p>}
-
-    <form onSubmit={save} className={panel}>
-      <div><h2 className="text-lg font-semibold">Site details</h2><p className="mt-1 text-sm text-slate-400">Saved in this browser for now; these values do not yet update public site content.</p></div>
-      <label className="block space-y-2 text-sm text-slate-300">Site name<input className={input} value={settings.site} onChange={(event) => update("site", event.target.value)} required /></label>
-      <label className="block space-y-2 text-sm text-slate-300">Support email<input className={input} type="email" value={settings.email} onChange={(event) => update("email", event.target.value)} required /></label>
-      <label className="block space-y-2 text-sm text-slate-300">Site description<textarea className={input} rows={3} value={settings.description} onChange={(event) => update("description", event.target.value)} /></label>
-      <button className={primary}>Save site details</button>
-    </form>
 
     <form onSubmit={save} className={panel}>
       <div><h2 className="text-lg font-semibold">Course defaults</h2><p className="mt-1 text-sm text-slate-400">Used as starting values when you create a course.</p></div>
@@ -197,12 +184,12 @@ export function SettingsClient({ profile }: { profile: Profile }) {
 
     <section className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Admin activity log</h2><p className="mt-1 text-sm text-slate-400">Recent user and course management actions.</p></div><button type="button" className={secondary} onClick={() => void loadActivity()}>Refresh</button></div>
-      {activityError ? <p className="text-sm text-amber-200">{activityError}</p> : events.length === 0 ? <p className="text-sm text-slate-500">No admin actions recorded yet.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead><tr className="text-xs uppercase text-slate-500"><th className="pb-3 pr-4">Action</th><th className="pb-3 pr-4">Target</th><th className="pb-3">When</th></tr></thead><tbody className="divide-y divide-white/[.06]">{events.map((item) => <tr key={item.id}><td className="py-3 pr-4 text-slate-200">{item.action.replaceAll("_", " ").replaceAll(".", " · ")}</td><td className="py-3 pr-4 text-slate-400">{item.target_type}{item.target_id ? ` · ${item.target_id.slice(0, 8)}` : ""}</td><td className="py-3 text-slate-500">{new Date(item.created_at).toLocaleString()}</td></tr>)}</tbody></table></div>}
+      {activityError ? <p className="text-sm text-amber-200">{activityError}</p> : events.length === 0 ? <p className="text-sm text-slate-500">No admin actions recorded yet.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead><tr className="text-xs uppercase text-slate-500"><th className="pb-3 pr-4">Action</th><th className="pb-3 pr-4">Target</th><th className="pb-3">When (UTC)</th></tr></thead><tbody className="divide-y divide-white/[.06]">{events.map((item) => <tr key={item.id}><td className="py-3 pr-4 text-slate-200">{item.action.replaceAll("_", " ").replaceAll(".", " · ")}</td><td className="py-3 pr-4 text-slate-400">{item.target_type}{item.target_id ? ` · ${item.target_id.slice(0, 8)}` : ""}</td><td className="py-3 text-slate-500">{formatWorldDateTime(item.created_at)}</td></tr>)}</tbody></table></div>}
     </section>
 
     <section className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Database health</h2><p className="mt-1 text-sm text-slate-400">Checks admin access to profiles, courses, and enrollments.</p></div><button type="button" className={secondary} onClick={() => void checkHealth()}>{health === "checking" ? "Checking…" : "Check connection"}</button></div>
-      <p role="status" className={`text-sm ${health === "connected" ? "text-emerald-200" : health === "degraded" ? "text-amber-200" : "text-slate-400"}`}>Status: {health === "unknown" ? "Not checked" : health === "checking" ? "Checking" : health === "connected" ? "Connected" : "Degraded or unavailable"}{healthCheckedAt ? ` · ${new Date(healthCheckedAt).toLocaleString()}` : ""}</p>
+      <p role="status" className={`text-sm ${health === "connected" ? "text-emerald-200" : health === "degraded" ? "text-amber-200" : "text-slate-400"}`}>Status: {health === "unknown" ? "Not checked" : health === "checking" ? "Checking" : health === "connected" ? "Connected" : "Degraded or unavailable"}{healthCheckedAt ? ` · ${formatWorldDateTime(healthCheckedAt)}` : ""}</p>
     </section>
 
     <section className="rounded-2xl border border-amber-400/20 bg-amber-400/[.04] p-5 sm:p-7"><h2 className="font-semibold text-amber-100">Maintenance</h2><p className="mt-2 text-sm text-slate-400">Clear only the locally saved admin preferences and restore their defaults.</p><button type="button" className="mt-4 rounded-xl border border-white/10 px-4 py-2.5 text-sm" onClick={clearLocalSettings}>Clear local preferences</button></section>

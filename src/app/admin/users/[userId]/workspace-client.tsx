@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { formatWorldDate, formatWorldDateTime } from "@/src/utils/world-time";
 
 type Warning = { id: string; title: string; message: string; severity: "notice" | "warning" | "urgent"; status: "active" | "resolved"; created_at: string; resolved_at: string | null };
 type Workspace = {
@@ -119,7 +120,7 @@ export function LearnerWorkspaceClient({ userId }: { userId: string }) {
       <section className={panel} aria-labelledby="learner-details-title">
         <h2 id="learner-details-title" className="text-lg font-semibold">Learning profile</h2>
         <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-          {[["Learning level", learner.learning_level || learner.level || "Not set"], ["Age group", learner.age_group || "Not set"], ["Hobby", learner.hobby || "Not set"], ["Joined", new Date(learner.created_at).toLocaleDateString()]].map(([label, value]) => <div key={label} className="min-w-0 rounded-xl border border-white/5 bg-white/[.025] p-3"><dt className="text-xs text-slate-400">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value}</dd></div>)}
+          {[["Learning level", learner.learning_level || learner.level || "Not set"], ["Age group", learner.age_group || "Not set"], ["Hobby", learner.hobby || "Not set"], ["Joined (UTC)", formatWorldDate(learner.created_at)]].map(([label, value]) => <div key={label} className="min-w-0 rounded-xl border border-white/5 bg-white/[.025] p-3"><dt className="text-xs text-slate-400">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value}</dd></div>)}
         </dl>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-white/5 bg-white/[.025] p-3"><h3 className="text-xs text-slate-400">Interests</h3><p className="mt-1 break-words text-sm">{learner.interests?.join(", ") || "Not set"}</p></div>
@@ -135,7 +136,7 @@ export function LearnerWorkspaceClient({ userId }: { userId: string }) {
 
     <section className={panel} aria-labelledby="courses-title">
       <div className="flex items-end justify-between gap-3"><div><h2 id="courses-title" className="text-lg font-semibold">Course enrollments</h2><p className="mt-1 text-sm text-slate-400">Courses visible in the learner’s dashboard.</p></div><span className="text-xs text-slate-400">{data.enrollments.length} total</span></div>
-      {data.enrollments.length ? <div className="mt-4 divide-y divide-white/5">{data.enrollments.map((enrollment) => <article key={enrollment.id} className="flex flex-wrap items-center justify-between gap-2 py-3"><div><h3 className="font-medium">{enrollment.course?.title || "Course"}</h3><p className="text-xs text-slate-400">{enrollment.course?.category || "Uncategorised"} · Enrolled {new Date(enrollment.enrolled_at).toLocaleDateString()}</p></div><span className="rounded-full bg-white/5 px-2.5 py-1 text-xs text-slate-300">{enrollment.course?.status || "Available"}</span></article>)}</div> : <p className="mt-4 rounded-xl border border-dashed border-white/10 p-5 text-sm text-slate-400">No course enrollments yet.</p>}
+      {data.enrollments.length ? <div className="mt-4 divide-y divide-white/5">{data.enrollments.map((enrollment) => <article key={enrollment.id} className="flex flex-wrap items-center justify-between gap-2 py-3"><div><h3 className="font-medium">{enrollment.course?.title || "Course"}</h3><p className="text-xs text-slate-400">{enrollment.course?.category || "Uncategorised"} · Enrolled {formatWorldDate(enrollment.enrolled_at)} UTC</p></div><span className="rounded-full bg-white/5 px-2.5 py-1 text-xs text-slate-300">{enrollment.course?.status || "Available"}</span></article>)}</div> : <p className="mt-4 rounded-xl border border-dashed border-white/10 p-5 text-sm text-slate-400">No course enrollments yet.</p>}
     </section>
 
     <section className={panel} aria-labelledby="warnings-title">
@@ -147,7 +148,7 @@ export function LearnerWorkspaceClient({ userId }: { userId: string }) {
         <div className="md:col-span-2"><button className={button} type="submit" disabled={busy}>{busy ? "Saving…" : "Add notice to learner dashboard"}</button></div>
       </form>
       <div className="mt-5 space-y-3">
-        {data.warnings.map((warning) => <article key={warning.id} className="rounded-xl border border-white/8 bg-white/[.025] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${warning.severity === "urgent" ? "bg-red-300/10 text-red-200" : warning.severity === "warning" ? "bg-amber-300/10 text-amber-100" : "bg-sky-300/10 text-sky-100"}`}>{warning.severity}</span><span className="text-xs text-slate-500">{warning.status === "active" ? "Active" : "Resolved"} · {new Date(warning.created_at).toLocaleString()}</span></div>{warning.status === "active" ? <button type="button" className="min-h-9 rounded-lg border border-white/10 px-3 text-xs font-semibold text-slate-300 hover:bg-white/5 disabled:opacity-50" disabled={busy} onClick={() => void resolveWarning(warning.id)}>Resolve</button> : null}</div><h3 className="mt-3 font-semibold">{warning.title}</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">{warning.message}</p></article>)}
+        {data.warnings.map((warning) => <article key={warning.id} className="rounded-xl border border-white/8 bg-white/[.025] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${warning.severity === "urgent" ? "bg-red-300/10 text-red-200" : warning.severity === "warning" ? "bg-amber-300/10 text-amber-100" : "bg-sky-300/10 text-sky-100"}`}>{warning.severity}</span><span className="text-xs text-slate-500">{warning.status === "active" ? "Active" : "Resolved"} · {formatWorldDateTime(warning.created_at)}</span></div>{warning.status === "active" ? <button type="button" className="min-h-9 rounded-lg border border-white/10 px-3 text-xs font-semibold text-slate-300 hover:bg-white/5 disabled:opacity-50" disabled={busy} onClick={() => void resolveWarning(warning.id)}>Resolve</button> : null}</div><h3 className="mt-3 font-semibold">{warning.title}</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">{warning.message}</p></article>)}
         {!data.warnings.length ? <p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-slate-400">No notices have been added.</p> : null}
       </div>
     </section>

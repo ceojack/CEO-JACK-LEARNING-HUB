@@ -16,7 +16,7 @@ function AuthForm() {
   useReveal();
   const router = useRouter();
   const params = useSearchParams();
-  const initialMode = params.get("mode") === "signin" ? "signin" : "signup";
+  const initialMode: Mode = params.get("mode") === "signin" ? "signin" : "signup";
   const requestedNext = params.get("next") ?? "/dashboard";
   const nextPath = requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/dashboard";
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -58,20 +58,38 @@ function AuthForm() {
     return () => window.clearTimeout(timer);
   }, [signupExistingAccount, nextPath, router]);
 
+  function switchMode() {
+    const nextMode: Mode = mode === "signup" ? "signin" : "signup";
+    setMode(nextMode);
+    setErrors({});
+    setStatus("");
+    setStatusType("");
+    setSignupExistingAccount(false);
+    setSigninInvalidCredentials(false);
+    router.replace(`/auth?mode=${nextMode}&next=${encodeURIComponent(nextPath)}`, { scroll: false });
+  }
+
   const strength = useMemo(() => {
     let score = 0;
-    if (password.length >= 8) score += 1;
-    if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
-    if (/[0-9]/.test(password)) score += 1;
-    if (/[^A-Za-z0-9]/.test(password)) score += 1;
+    if (password.length >= 6) score += 1;
+    if (/[a-z]/.test(password)) score += 1;
+    if (/[A-Z]/.test(password)) score += 1;
+    if (/\d/.test(password)) score += 1;
     return score;
   }, [password]);
+
+  const missingSignupPasswordRules = [
+    password.length >= 6 ? "" : "6 characters",
+    /[a-z]/.test(password) ? "" : "a lowercase letter",
+    /[A-Z]/.test(password) ? "" : "an uppercase letter",
+    /\d/.test(password) ? "" : "a number",
+  ].filter(Boolean);
 
   function validate() {
     const next: Record<string, string> = {};
     if (mode === "signup" && fullName.trim().length < 2) next.fullName = "Enter your full name.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Enter a valid email.";
-    if (mode === "signup" && password.length < 8) next.password = "Use at least 8 characters.";
+    if (mode === "signup" && missingSignupPasswordRules.length) next.password = `Your password still needs ${missingSignupPasswordRules.join(", ")}.`;
     if (mode === "signin" && !password) next.password = "Enter your password.";
     if (mode === "signup" && confirmPassword !== password) next.confirmPassword = "Your passwords do not match.";
     if (mode === "signup" && !terms) next.terms = "Please accept the Terms and Privacy Policy.";
@@ -100,7 +118,10 @@ function AuthForm() {
           supabase.auth.signUp({
             email: email.trim(),
             password,
-            options: { data: { full_name: fullName.trim() } },
+            options: {
+              data: { full_name: fullName.trim() },
+              emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/dashboard")}`,
+            },
           }),
         );
         if (error) throw error;
@@ -109,7 +130,17 @@ function AuthForm() {
           router.refresh();
           return;
         }
-        throw new Error("Supabase created the account but did not return a sign-in session. Please try signing in.");
+        if (data.user) {
+          setMode("signin");
+          setPassword("");
+          setConfirmPassword("");
+          setErrors({});
+          setStatusType("success");
+          setStatus("Your account is ready. Check your email to confirm it, then sign in.");
+          router.replace(`/auth?mode=signin&next=${encodeURIComponent(nextPath)}`, { scroll: false });
+          return;
+        }
+        throw new Error("We couldn’t finish creating your account. Please try again.");
       } else {
         const { error } = await withAuthRequestTimeout(supabase.auth.signInWithPassword({ email: email.trim(), password }));
         if (error) {
@@ -130,6 +161,11 @@ function AuthForm() {
       }
       if (mode === "signin" && normalizedMessage.includes("invalid login credentials")) {
         setSigninInvalidCredentials(true);
+      }
+      if (mode === "signup" && (normalizedMessage.includes("signups not allowed") || normalizedMessage.includes("signup is disabled") || normalizedMessage.includes("new users are not allowed"))) {
+        setStatusType("error");
+        setStatus("New registrations are disabled in Supabase Auth. Enable new user signups and email signups in your Supabase Auth settings, then try again.");
+        return;
       }
       setStatusType("error");
       setStatus(
@@ -165,17 +201,6 @@ function AuthForm() {
       setStatusType("error");
       setStatus(error instanceof AuthRequestTimeoutError ? "Check your internet and try again" : error instanceof Error ? error.message : "Google sign-in could not start. Please try again.");
     }
-  }
-
-  function switchMode() {
-    const nextMode = mode === "signup" ? "signin" : "signup";
-    setMode(nextMode);
-    setErrors({});
-    setStatus("");
-    setStatusType("");
-    setSignupExistingAccount(false);
-    setSigninInvalidCredentials(false);
-    router.replace(`/auth?mode=${nextMode}&next=${encodeURIComponent(nextPath)}`, { scroll: false });
   }
 
   return (
@@ -248,7 +273,7 @@ function AuthForm() {
                         <span key={index} style={{ background: index < strength ? (strength < 3 ? "#ffbd72" : "#67d7ff") : "rgba(255,255,255,.09)" }} />
                       ))}
                     </div>
-                    <small>{password ? ["Weak password", "Fair password", "Good password", "Strong password"][Math.max(0, strength - 1)] : "Use at least 8 characters"}</small>
+                    <small>{password ? missingSignupPasswordRules.length ? `Still needs ${missingSignupPasswordRules.join(", ")}` : "Password meets all requirements" : "Use at least 6 characters, lowercase, uppercase, and a number"}</small>
                   </div>
                 ) : null}
                 <small id="password-error" className={"field-error [display:block] [min-height:0] [margin-top:5px] [color:#ff91a3] [font-size:12px] [line-height:1.5] [&:empty]:[display:none]"}>{errors.password}</small>
@@ -277,13 +302,13 @@ function AuthForm() {
               <p className={(`form-status [margin:10px_0_0] [color:var(--blue)] [font-size:11px] [line-height:1.6]${statusType}`)} role="status">{status}</p>
               {signupExistingAccount && mode === "signup" ? (
                 <div className={"auth-inline-action [display:flex] [flex-wrap:wrap] [align-items:center] [justify-content:center] [gap:8px] [margin-top:10px] [color:#b8c3d8] [font-size:12px] [text-align:center] [&_button]:[min-height:38px] [&_button]:[padding:0_15px] [&_button]:[border:1px_solid_rgba(179,_161,_255,_.48)] [&_button]:[border-radius:9px] [&_button]:[background:rgba(155,_123,_255,_.15)] [&_button]:[color:#e2d9ff] [&_button]:[font:inherit] [&_button]:[font-weight:700] [&_button]:[cursor:pointer] [&_button]:[transition:background_.18s_ease,_border-color_.18s_ease,_transform_.18s_ease] [&_button:hover]:[transform:translateY(-1px)] [&_button:hover]:[border-color:#b3a1ff] [&_button:hover]:[background:rgba(155,_123,_255,_.25)] [&_button:focus-visible]:[outline:3px_solid_rgba(179,_161,_255,_.75)] [&_button:focus-visible]:[outline-offset:3px]"}>
-                  <button type="button" onClick={switchMode}>Go to Sign In <span aria-hidden="true">→</span></button>
+                  <button type="button" onClick={() => router.replace(`/auth?mode=signin&next=${encodeURIComponent(nextPath)}`)}>Go to Sign In <span aria-hidden="true">→</span></button>
                 </div>
               ) : null}
               {signinInvalidCredentials && mode === "signin" ? (
                 <div className={"auth-inline-action [display:flex] [flex-wrap:wrap] [align-items:center] [justify-content:center] [gap:8px] [margin-top:10px] [color:#b8c3d8] [font-size:12px] [text-align:center] [&_button]:[min-height:38px] [&_button]:[padding:0_15px] [&_button]:[border:1px_solid_rgba(179,_161,_255,_.48)] [&_button]:[border-radius:9px] [&_button]:[background:rgba(155,_123,_255,_.15)] [&_button]:[color:#e2d9ff] [&_button]:[font:inherit] [&_button]:[font-weight:700] [&_button]:[cursor:pointer] [&_button]:[transition:background_.18s_ease,_border-color_.18s_ease,_transform_.18s_ease] [&_button:hover]:[transform:translateY(-1px)] [&_button:hover]:[border-color:#b3a1ff] [&_button:hover]:[background:rgba(155,_123,_255,_.25)] [&_button:focus-visible]:[outline:3px_solid_rgba(179,_161,_255,_.75)] [&_button:focus-visible]:[outline-offset:3px]"}>
                   <span>No account?</span>
-                  <button type="button" onClick={switchMode}>Create Account</button>
+              <button type="button" onClick={switchMode}>Create Account</button>
                 </div>
               ) : null}
             </form>
@@ -301,9 +326,7 @@ function AuthForm() {
             </div>
             <div className={"auth-switch [display:flex] [flex-wrap:wrap] [align-items:center] [justify-content:center] [gap:6px] [margin-top:22px] [color:#b8c3d8] [font-size:13px] [&_button]:[min-height:38px] [&_button]:[padding:0_15px] [&_button]:[border:1px_solid_rgba(179,_161,_255,_.48)] [&_button]:[border-radius:9px] [&_button]:[background:rgba(155,_123,_255,_.15)] [&_button]:[color:#e2d9ff] [&_button]:[font-weight:700] [&_button]:[cursor:pointer] [&_button]:[transition:background_.18s_ease,_border-color_.18s_ease,_transform_.18s_ease] [&_button:hover]:[transform:translateY(-1px)] [&_button:hover]:[border-color:#b3a1ff] [&_button:hover]:[background:rgba(155,_123,_255,_.25)] [&_button:focus-visible]:[outline:3px_solid_rgba(179,_161,_255,_.75)] [&_button:focus-visible]:[outline-offset:3px]"}>
               <span>{mode === "signup" ? "Already have an account?" : "New here?"}</span>
-              <button type="button" onClick={switchMode}>
-                {mode === "signup" ? "Sign in" : "Create account"}
-              </button>
+              <button type="button" onClick={switchMode}>{mode === "signup" ? "Sign in" : "Create account"}</button>
             </div>
           </div>
         </section>

@@ -23,10 +23,10 @@ export async function GET(request: Request) {
   if (recentResult.error || growthResult.error) return NextResponse.json({ error: "Recent signups could not be loaded." }, { status: 502 });
   const now = new Date();
   const userGrowth = Array.from({ length: 6 }, (_, index) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - index), 1));
+    const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
     const count = (growthResult.data ?? []).filter((user) => user.created_at?.slice(0, 7) === key).length;
-    return { label: date.toLocaleString("en", { month: "short" }), count };
+    return { label: date.toLocaleString("en", { month: "short", timeZone: "UTC" }), count };
   });
   return NextResponse.json({
     totals: {

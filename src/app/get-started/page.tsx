@@ -70,14 +70,14 @@ export default function GetStartedPage() {
               <span className="mt-2 block text-violet-300">Build your future.</span>
             </h1>
             <p className={"intro-copy [max-width:550px] [margin:25px_0_0] [color:var(--muted)] [font-size:15px] [line-height:1.9] max-[900px]:[max-width:620px] max-[600px]:[margin-top:19px] max-[600px]:[font-size:13px] max-[600px]:[line-height:1.8]"}>
-              Create a free account, choose what you want to learn, and keep your progress in one place. You can explore education, digital skills, and entrepreneurship.
+              Create a free account to choose what you want to learn and keep your progress in one place. Explore education, digital skills, and entrepreneurship.
             </p>
             <div className={"journey-list [position:relative] [display:grid] [gap:25px] [margin-top:42px] [&::before]:[content:\"\"] [&::before]:[position:absolute] [&::before]:[top:21px] [&::before]:[bottom:21px] [&::before]:[left:18px] [&::before]:[width:1px] [&::before]:[background:linear-gradient(var(--blue),_rgba(155,_138,_255,_.15))] max-[900px]:[max-width:560px] max-[600px]:[gap:22px] max-[600px]:[margin-top:32px] max-[600px]:[&::before]:[left:16px]"} aria-label="Your journey in three steps">
               <div className={"journey-step [position:relative] [display:grid] [grid-template-columns:37px_minmax(0,_1fr)] [align-items:start] [gap:15px] [&_h2]:[margin:2px_0_5px] [&_h2]:[font:600_14px_var(--font-display)] [&_h2]:[letter-spacing:-.02em] [&_p]:[max-width:390px] [&_p]:[margin:0] [&_p]:[color:var(--quiet)] [&_p]:[font-size:12px] [&_p]:[line-height:1.65] max-[600px]:[grid-template-columns:34px_minmax(0,_1fr)] max-[600px]:[gap:12px] max-[600px]:[&_h2]:[font-size:13px] max-[600px]:[&_p]:[font-size:11px]"}>
                 <span className={"step-index [position:relative] [z-index:1] [width:37px] [height:37px] [display:grid] [place-items:center] [border:1px_solid_rgba(103,_215,_255,_.3)] [border-radius:12px] [background:#0b1020] [color:var(--blue)] [font:600_11px_var(--font-display)] max-[600px]:[width:34px] max-[600px]:[height:34px]"}>01</span>
                 <div>
                   <h2>Create your account</h2>
-                  <p>Sign up with your name, email, and a password.</p>
+                  <p>Register with your name, email, and password to start learning.</p>
                 </div>
               </div>
               <div className={"journey-step [position:relative] [display:grid] [grid-template-columns:37px_minmax(0,_1fr)] [align-items:start] [gap:15px] [&_h2]:[margin:2px_0_5px] [&_h2]:[font:600_14px_var(--font-display)] [&_h2]:[letter-spacing:-.02em] [&_p]:[max-width:390px] [&_p]:[margin:0] [&_p]:[color:var(--quiet)] [&_p]:[font-size:12px] [&_p]:[line-height:1.65] max-[600px]:[grid-template-columns:34px_minmax(0,_1fr)] max-[600px]:[gap:12px] max-[600px]:[&_h2]:[font-size:13px] max-[600px]:[&_p]:[font-size:11px]"}>
@@ -114,20 +114,20 @@ export default function GetStartedPage() {
                 <path d="M10 24h27M26 13l11 11-11 11" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
-            <h2 id="choice-title">Choose how to continue</h2>
-            <p className={"card-description [margin-bottom:24px] [color:var(--muted)] [font-size:12px] [line-height:1.75] max-[600px]:[font-size:11px]"}>New to CEO JACK? Create an account. Already joined? Sign in to continue.</p>
+            <h2 id="choice-title">Create a new account or sign in</h2>
+            <p className={"card-description [margin-bottom:24px] [color:var(--muted)] [font-size:12px] [line-height:1.75] max-[600px]:[font-size:11px]"}>Register for a new account, or sign in if you already have one.</p>
             <button className={"action-option action-primary [width:100%] [display:grid] [grid-template-columns:42px_minmax(0,_1fr)_auto] [align-items:center] [gap:13px] [margin-top:12px] [padding:14px] [border:1px_solid_transparent] [border-radius:13px] [color:var(--text)] [text-align:left] [cursor:pointer] [transition:transform_.2s_ease,_border-color_.2s_ease,_background_.2s_ease] [&:hover]:[transform:translateY(-2px)] [&:hover]:[border-color:rgba(103,_215,_255,_.35)] [&:disabled]:[opacity:.65] [&:disabled]:[cursor:wait] [&:disabled]:[transform:none] max-[600px]:[grid-template-columns:38px_minmax(0,_1fr)_auto] max-[600px]:[gap:10px] max-[600px]:[padding:12px_10px] [border-color:rgba(103,_215,_255,_.23)] [background:linear-gradient(110deg,_rgba(65,_181,_235,_.16),_rgba(109,_103,_234,_.13))] [&:hover]:[background:linear-gradient(110deg,_rgba(65,_181,_235,_.22),_rgba(109,_103,_234,_.18))]"} type="button" onClick={() => goToAuth("signup")}>
               <span className={"option-icon [width:40px] [height:40px] [display:grid] [place-items:center] [border:1px_solid_rgba(103,_215,_255,_.2)] [border-radius:11px] [background:rgba(103,_215,_255,_.055)] [color:var(--blue)] [font-size:19px] max-[600px]:[width:36px] max-[600px]:[height:36px]"} aria-hidden="true">＋</span>
               <span className={"option-copy [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:12px] [&_strong]:[font-weight:700] [&_small]:[margin-top:5px] [&_small]:[color:#8c98b2] [&_small]:[font-size:10px] max-[600px]:[&_strong]:[font-size:11px] max-[600px]:[&_small]:[font-size:9px]"}>
-                <strong>Create a free account</strong>
-                <small>For new learners · Sign up with your name and email</small>
+                <strong>Create a new account</strong>
+                <small>For new learners · Register with your name and email</small>
               </span>
               <span className={"option-arrow [color:var(--blue)] [font-size:18px]"} aria-hidden="true">↗</span>
             </button>
             <button className={"action-option action-secondary [width:100%] [display:grid] [grid-template-columns:42px_minmax(0,_1fr)_auto] [align-items:center] [gap:13px] [margin-top:12px] [padding:14px] [border:1px_solid_transparent] [border-radius:13px] [color:var(--text)] [text-align:left] [cursor:pointer] [transition:transform_.2s_ease,_border-color_.2s_ease,_background_.2s_ease] [&:hover]:[transform:translateY(-2px)] [&:hover]:[border-color:rgba(103,_215,_255,_.35)] [&:disabled]:[opacity:.65] [&:disabled]:[cursor:wait] [&:disabled]:[transform:none] max-[600px]:[grid-template-columns:38px_minmax(0,_1fr)_auto] max-[600px]:[gap:10px] max-[600px]:[padding:12px_10px] [border-color:rgba(255,_255,_255,_.09)] [background:rgba(255,_255,_255,_.025)]"} type="button" onClick={() => goToAuth("signin")}>
               <span className={"option-icon [width:40px] [height:40px] [display:grid] [place-items:center] [border:1px_solid_rgba(103,_215,_255,_.2)] [border-radius:11px] [background:rgba(103,_215,_255,_.055)] [color:var(--blue)] [font-size:19px] max-[600px]:[width:36px] max-[600px]:[height:36px]"} aria-hidden="true">↗</span>
               <span className={"option-copy [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:12px] [&_strong]:[font-weight:700] [&_small]:[margin-top:5px] [&_small]:[color:#8c98b2] [&_small]:[font-size:10px] max-[600px]:[&_strong]:[font-size:11px] max-[600px]:[&_small]:[font-size:9px]"}>
-                <strong>Sign in to your account</strong>
+                <strong>Already have an account? Sign in</strong>
                 <small>For returning learners · Continue where you left off</small>
               </span>
               <span className={"option-arrow [color:var(--blue)] [font-size:18px]"} aria-hidden="true">→</span>

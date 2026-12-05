@@ -1,6 +1,6 @@
 import { ResetPasswordForm } from "@/src/components/password-recovery";
 
-// Keep the legacy callback destination working for reset links already sent to users.
+// Preserve the old route while showing the current code-based reset flow.
 export default function LegacyUpdatePasswordPage() {
   return <ResetPasswordForm />;
 }

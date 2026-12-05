@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getWorldYear } from "@/src/utils/world-time";
 import Image from "next/image";
 
 const quickLinks = [
@@ -60,7 +61,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="mx-auto mt-[26px] flex w-[min(1180px,calc(100%-2rem))] flex-col gap-3 border-t border-white/[0.08] pt-[18px] text-[12px] text-[#8794aa] min-[601px]:mt-[34px] min-[601px]:flex-row min-[601px]:items-center min-[601px]:justify-between min-[601px]:gap-[18px]">
-        <span>© {new Date().getFullYear()} CEO JACK LEARNING HUB. All rights reserved.</span>
+        <span>© {getWorldYear()} CEO JACK LEARNING HUB. All rights reserved.</span>
         <span className="flex gap-5 [&_a]:text-[13px] [&_a]:text-[#a8b2c6] [&_a]:underline-offset-[3px] [&_a:hover]:text-white [&_a:hover]:underline"><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Use</Link></span>
       </div>
     </footer>

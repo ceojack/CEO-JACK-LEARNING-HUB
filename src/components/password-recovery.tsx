@@ -1,260 +1,302 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { createClient } from "@/src/utils/supabase/client";
-import { isSupabaseConfigured } from "@/src/utils/supabase/config";
-import { AuthRequestTimeoutError, withAuthRequestTimeout } from "@/src/utils/supabase/request-timeout";
 
-const inputClass = "mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
-const primaryButtonClass = "flex min-h-12 w-full items-center justify-center rounded-xl bg-violet-700 px-4 font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:cursor-wait disabled:opacity-60";
+type Step = "email" | "code" | "mfa" | "password";
+const CODE_TTL_MS = 60_000;
+const RESEND_COOLDOWN_MS = 30_000;
 
-function RecoveryShell({ children }: { children: React.ReactNode }) {
+const fieldClass = "mt-2 min-h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-base text-neutral-950 outline-none transition placeholder:text-neutral-400 focus:border-neutral-950 focus:ring-2 focus:ring-neutral-200";
+const buttonClass = "flex min-h-12 w-full items-center justify-center rounded-full bg-black px-5 text-base font-bold text-white transition hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-wait disabled:opacity-50";
+
+function ResetShell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-x-hidden bg-slate-950 px-4 py-8 sm:px-6">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(124,58,237,0.2),_transparent_55%)]" aria-hidden="true" />
-      <section className="relative w-full max-w-md rounded-3xl border border-white/10 bg-white p-6 shadow-2xl shadow-black/30 sm:p-9">
-        <Link href="/" className="mb-7 inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-violet-600">
-          <span className="grid size-11 place-items-center rounded-xl bg-violet-700 text-sm font-extrabold tracking-wide text-white">CJ</span>
-          <span className="leading-tight"><strong className="block text-sm font-bold tracking-wide text-slate-900">CEO JACK</strong><span className="text-xs font-medium tracking-[0.16em] text-slate-500">LEARNING HUB</span></span>
+    <main className="flex min-h-screen items-center justify-center bg-white px-4 py-8 text-neutral-950 sm:px-6">
+      <section className="w-full max-w-[400px] rounded-3xl border border-neutral-100 bg-white px-6 py-8 sm:px-10 sm:py-10">
+        <Link href="/" className="mb-8 inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black" aria-label="CEO JACK Learning Hub home">
+          <span className="grid size-10 place-items-center rounded-full bg-black text-sm font-extrabold text-white">CJ</span>
+          <span className="leading-tight"><strong className="block text-sm font-bold">CEO JACK</strong><span className="text-[10px] font-semibold tracking-[0.16em] text-neutral-500">LEARNING HUB</span></span>
         </Link>
-        <div>{children}</div>
+        {children}
       </section>
     </main>
   );
 }
 
-function getResetRedirectUrl() {
-  return `${window.location.origin}/auth/callback?next=${encodeURIComponent("/reset-password")}`;
-}
-
 export function ForgotPasswordForm() {
-  const [email, setEmail] = useState("");
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(0);
+  const router = useRouter();
+  const [step, setStep] = useState<Step>("email");
+  const [email, setEmail] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("email") ?? "");
+  const [code, setCode] = useState<string[]>(Array(6).fill(""));
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaFactorId, setMfaFactorId] = useState("");
+  const [mfaFactorType, setMfaFactorType] = useState<"totp" | "phone" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const [codeExpiresAt, setCodeExpiresAt] = useState<number | null>(null);
+  const [resendAvailableAt, setResendAvailableAt] = useState<number | null>(null);
+  const [codeRejectedAsExpired, setCodeRejectedAsExpired] = useState(false);
   const [error, setError] = useState("");
-  const [resendNotice, setResendNotice] = useState("");
+  const [success, setSuccess] = useState(false);
+  const codeRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const passwordRules = [
+    { label: "At least 6 characters", met: password.length >= 6 },
+    { label: "One lowercase letter", met: /[a-z]/.test(password) },
+    { label: "One uppercase letter", met: /[A-Z]/.test(password) },
+    { label: "One number", met: /\d/.test(password) },
+  ];
+  const missingPasswordRules = passwordRules.filter((rule) => !rule.met);
 
   useEffect(() => {
-    if (secondsLeft <= 0) return;
-    const timer = window.setTimeout(() => setSecondsLeft((seconds) => Math.max(0, seconds - 1)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [secondsLeft]);
+    if (step !== "code") return;
+    const updateClock = () => setNow(Date.now());
+    const timer = window.setInterval(updateClock, 250);
+    return () => window.clearInterval(timer);
+  }, [step]);
 
-  async function sendResetLink(event?: FormEvent<HTMLFormElement>, isResend = false) {
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => router.replace("/auth?mode=signin&message=Password%20changed%20successfully"), 2200);
+    return () => window.clearTimeout(timer);
+  }, [success, router]);
+
+  const secondsLeft = codeExpiresAt === null ? 0 : Math.max(0, Math.ceil((codeExpiresAt - now) / 1000));
+  const resendSecondsLeft = resendAvailableAt === null ? 0 : Math.max(0, Math.ceil((resendAvailableAt - now) / 1000));
+  const codeExpired = codeExpiresAt !== null && secondsLeft === 0;
+  const codeUnavailable = codeExpired || codeRejectedAsExpired;
+  const formattedExpiry = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
+
+  async function requestCode(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
+    const isResend = step === "code";
+    const requestedAt = Date.now();
     setError("");
-    setResendNotice("");
-    const normalizedEmail = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      setError("Enter a valid email address.");
-      return;
-    }
-    if (!isSupabaseConfigured()) {
-      setError("Password reset is unavailable right now. Please try again later.");
-      return;
-    }
-    setSending(true);
+    if (isResend) setResendAvailableAt(requestedAt + RESEND_COOLDOWN_MS);
+    setBusy(true);
     try {
-      const { error: requestError } = await withAuthRequestTimeout(
-        createClient().auth.resetPasswordForEmail(normalizedEmail, { redirectTo: getResetRedirectUrl() }),
-      );
+      const supabase = createClient();
+      const { error: requestError } = await supabase.auth.resetPasswordForEmail(email.trim());
       if (requestError) throw requestError;
-      setSent(true);
-      setSecondsLeft(60);
-      if (isResend) setResendNotice("Reset link resent! Check your inbox and spam.");
+      const sentAt = Date.now();
+      setStep("code");
+      setNow(sentAt);
+      setCodeExpiresAt(sentAt + CODE_TTL_MS);
+      setResendAvailableAt(sentAt + RESEND_COOLDOWN_MS);
+      setCodeRejectedAsExpired(false);
+      setCode(Array(6).fill(""));
+      requestAnimationFrame(() => codeRefs.current[0]?.focus());
     } catch (caught) {
-      setError(caught instanceof AuthRequestTimeoutError ? "The request took too long. Check your connection and try again." : caught instanceof Error ? caught.message : "We couldn’t send the reset link. Please try again.");
+      setError(caught instanceof Error ? caught.message : "We couldn’t send a code. Please try again.");
     } finally {
-      setSending(false);
+      setBusy(false);
     }
   }
 
+  async function verifyCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (codeUnavailable) return;
+    setError("");
+    setBusy(true);
+    try {
+      const supabase = createClient();
+      const { error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.join(""), type: "recovery" });
+      if (verifyError) {
+        const message = verifyError.message.toLowerCase();
+        if (message.includes("expired") || message.includes("otp_expired")) {
+          setCodeRejectedAsExpired(true);
+          throw new Error("This code expired after 60 seconds. Tap Resend to get a new one.");
+        }
+        throw verifyError;
+      }
+      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assuranceError) throw assuranceError;
+      if (assurance.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
+        const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+        if (factorsError) throw factorsError;
+        const totpFactor = factors.totp.find((factor) => factor.status === "verified");
+        const phoneFactor = factors.phone.find((factor) => factor.status === "verified");
+        const factor = totpFactor ?? phoneFactor;
+        if (!factor) {
+          throw new Error("This account requires 2-Step Verification, but no verified factor is available. Contact the project owner to restore authenticator access.");
+        }
+        setMfaFactorId(factor.id);
+        setMfaFactorType(totpFactor ? "totp" : "phone");
+        setStep("mfa");
+      } else {
+        setStep("password");
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "That code could not be verified. Request a new one and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyMfa(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(mfaCode)) {
+      setError("Enter the 6-digit code from your authenticator app.");
+      return;
+    }
+    setError("");
+    setBusy(true);
+    try {
+      const supabase = createClient();
+      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: mfaFactorId });
+      if (challengeError) throw challengeError;
+      const { error: mfaError } = await supabase.auth.mfa.verify({ factorId: mfaFactorId, challengeId: challenge.id, code: mfaCode });
+      if (mfaError) throw mfaError;
+      setStep("password");
+      setMfaCode("");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Authenticator verification failed. Check the code and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    if (missingPasswordRules.length) return setError(`Your password still needs: ${missingPasswordRules.map((rule) => rule.label.toLowerCase()).join(", ")}.`);
+    if (password !== confirmPassword) return setError("Passwords do not match.");
+    setBusy(true);
+    try {
+      const supabase = createClient();
+      const { data, error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) throw updateError;
+      if (data.user) {
+        const { error: profileError } = await supabase.from("profiles").update({ password_last_changed_at: new Date().toISOString() }).eq("id", data.user.id);
+        if (profileError) console.warn("Password changed, but profile timestamp could not be saved:", profileError.message);
+      }
+      setSuccess(true);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Your password could not be changed. Request a new code and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function editCode(index: number, rawValue: string) {
+    const digits = rawValue.replace(/\D/g, "").slice(0, 6);
+    if (digits.length > 1) {
+      const next = Array(6).fill("") as string[];
+      digits.split("").forEach((digit, digitIndex) => { next[digitIndex] = digit; });
+      setCode(next);
+      codeRefs.current[Math.min(digits.length, 5)]?.focus();
+      return;
+    }
+    const next = [...code];
+    next[index] = digits;
+    setCode(next);
+    if (digits && index < 5) codeRefs.current[index + 1]?.focus();
+  }
+
+  function handleCodeKey(event: KeyboardEvent<HTMLInputElement>, index: number) {
+    if (event.key === "Backspace" && !code[index] && index > 0) codeRefs.current[index - 1]?.focus();
+    if (event.key === "ArrowLeft" && index > 0) codeRefs.current[index - 1]?.focus();
+    if (event.key === "ArrowRight" && index < 5) codeRefs.current[index + 1]?.focus();
+  }
+
   return (
-    <RecoveryShell>
-      {!sent ? <>
-        <span className="text-xs font-bold tracking-[0.16em] text-violet-700">ACCOUNT SECURITY · STEP 1 OF 2</span>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950">Reset Your Password</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">Enter the email address on your account. We’ll email you a secure, one-time reset link.</p>
-        <form className="mt-7 space-y-5" onSubmit={(event) => void sendResetLink(event)} noValidate>
-          <label htmlFor="reset-email" className="block text-sm font-semibold text-slate-800">Email address
-            <input id="reset-email" className={inputClass} type="email" autoComplete="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required />
-          </label>
-          <button className={primaryButtonClass} type="submit" disabled={sending}>{sending ? "Sending..." : "Send Reset Link"}</button>
-        </form>
-      </> : <div className="mt-2" role="status">
-        <span className="text-xs font-bold tracking-[0.16em] text-emerald-700">STEP 1 COMPLETE</span>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950">Check your email</h1>
-        <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
-          <p>If an account exists for <strong className="break-all">{email.trim()}</strong>, a password reset link is on its way. Check your inbox and spam folder.</p>
+    <ResetShell>
+      {success ? (
+        <div className="py-5 text-center" role="status">
+          <div className="mx-auto grid size-16 place-items-center rounded-full bg-neutral-950 text-3xl text-white" aria-hidden="true">✓</div>
+          <h1 className="mt-5 text-2xl font-extrabold tracking-tight">Password changed</h1>
+          <p className="mt-2 text-sm leading-6 text-neutral-600">Password changed successfully. Taking you to sign in…</p>
+          <Link href="/auth?mode=signin&message=Password%20changed%20successfully" className={`${buttonClass} mt-6`}>Go to login</Link>
         </div>
-        <ol className="mt-5 space-y-3 text-sm leading-6 text-slate-600">
-          <li className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-violet-100 text-xs font-bold text-violet-800">1</span><span>Open the reset email in this browser and tap its secure link.</span></li>
-          <li className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-violet-100 text-xs font-bold text-violet-800">2</span><span>Choose and confirm your new password on the next screen.</span></li>
-        </ol>
-        {resendNotice ? <p className="mt-4 text-sm font-medium text-emerald-700" role="status">{resendNotice}</p> : null}
-        <button type="button" className="mt-6 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50" disabled={sending || secondsLeft > 0} onClick={() => void sendResetLink(undefined, true)}>{sending ? "Sending..." : secondsLeft > 0 ? `Resend in ${secondsLeft}s...` : "Resend Reset Link"}</button>
-        <button type="button" className="mt-3 min-h-10 w-full text-sm font-semibold text-violet-700 hover:text-violet-900" onClick={() => { setSent(false); setSecondsLeft(0); setResendNotice(""); setError(""); }}>Use a different email</button>
-      </div>}
-      {error ? <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm leading-6 text-rose-700" role="alert">{error}</p> : null}
-      <p className="mt-6 text-center text-sm text-slate-600"><Link className="font-semibold text-violet-700 hover:text-violet-900" href="/login">Back to login</Link></p>
-    </RecoveryShell>
+      ) : (
+        <>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-neutral-500">{step === "email" ? "Step 1 of 3" : step === "code" ? "Step 2 of 3" : step === "mfa" ? "Additional security check" : "Step 3 of 3"}</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{step === "email" ? "Find your account" : step === "code" ? "We sent you a code" : step === "mfa" ? "Verify your authenticator" : "Choose a new password"}</h1>
+
+          {step === "email" ? (
+            <>
+              <p className="mt-3 text-sm leading-6 text-neutral-600">Enter the email address associated with your account.</p>
+              <form className="mt-7 space-y-5" onSubmit={(event) => void requestCode(event)}>
+                <label htmlFor="reset-email" className="block text-sm font-semibold">Email address
+                  <input id="reset-email" className={fieldClass} type="email" autoComplete="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required maxLength={254} />
+                </label>
+                <button className={buttonClass} type="submit" disabled={busy}>{busy ? "Sending…" : "Next"}</button>
+              </form>
+            </>
+          ) : null}
+
+          {step === "code" ? (
+            <>
+              <p className="mt-3 text-sm leading-6 text-neutral-600">Check your email to get your confirmation code.</p>
+              <p className={`mt-3 text-sm font-semibold ${codeUnavailable ? "text-red-700" : "text-neutral-600"}`} role={codeUnavailable ? "status" : undefined}>
+                {codeUnavailable ? "Code expired. Request a new code." : `Code expires in ${formattedExpiry}`}
+              </p>
+              <form className="mt-7" onSubmit={(event) => void verifyCode(event)}>
+                <div className="flex justify-between gap-2" aria-label="6-digit confirmation code">
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <input key={index} ref={(element) => { codeRefs.current[index] = element; }} aria-label={`Confirmation code digit ${index + 1}`} className="h-12 min-w-0 flex-1 rounded-xl border border-neutral-300 text-center text-xl font-bold text-neutral-950 outline-none focus:border-black focus:ring-2 focus:ring-neutral-200 sm:h-14" type="text" inputMode="numeric" autoComplete={index === 0 ? "one-time-code" : "off"} pattern="[0-9]*" maxLength={6} value={code[index] ?? ""} onChange={(event) => editCode(index, event.target.value)} onKeyDown={(event) => handleCodeKey(event, index)} />
+                  ))}
+                </div>
+                <button className={`${buttonClass} mt-6`} type="submit" disabled={busy || codeUnavailable || code.some((digit) => !/^\d$/.test(digit))}>{busy ? "Verifying…" : "Verify"}</button>
+              </form>
+              <p className="mt-5 text-center text-sm text-neutral-600">Didn’t receive code?{" "}
+                <button className="font-bold text-neutral-950 underline underline-offset-4 disabled:cursor-not-allowed disabled:text-neutral-400" type="button" onClick={() => void requestCode()} disabled={busy || resendSecondsLeft > 0}>{resendSecondsLeft > 0 ? `Resend Code in ${resendSecondsLeft}s` : "Resend Code"}</button>
+              </p>
+              <p className="mt-3 break-all text-center text-xs text-neutral-500">If an account exists, we sent a code to {email.trim()}.</p>
+            </>
+          ) : null}
+
+          {step === "password" ? (
+            <>
+              <p className="mt-3 text-sm leading-6 text-neutral-600">Match the password requirements below as you type.</p>
+              <form className="mt-7 space-y-5" onSubmit={(event) => void changePassword(event)}>
+                <label htmlFor="new-password" className="block text-sm font-semibold">New password
+                  <input id="new-password" className={fieldClass} type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={6} aria-describedby="password-requirements" />
+                </label>
+                <ul id="password-requirements" className="-mt-2 space-y-2 text-sm" aria-live="polite">
+                  {passwordRules.map((rule) => (
+                    <li key={rule.label} className={rule.met ? "flex items-center gap-2 text-emerald-700" : "flex items-center gap-2 text-neutral-500"}>
+                      <span className="inline-grid size-5 place-items-center rounded-full border text-xs" aria-hidden="true">{rule.met ? "✓" : "•"}</span>
+                      {rule.label}
+                    </li>
+                  ))}
+                </ul>
+                {password.length > 0 && missingPasswordRules.some((rule) => rule.label === "At least 6 characters") ? (
+                  <p className="-mt-2 text-xs text-neutral-500" aria-live="polite">Add {6 - password.length} more {6 - password.length === 1 ? "character" : "characters"}.</p>
+                ) : null}
+                <label htmlFor="confirm-password" className="block text-sm font-semibold">Confirm password
+                  <input id="confirm-password" className={fieldClass} type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={6} aria-describedby={confirmPassword && confirmPassword !== password ? "confirm-password-message" : undefined} />
+                </label>
+                {confirmPassword ? <p id="confirm-password-message" className={`-mt-3 text-xs ${confirmPassword === password ? "text-emerald-700" : "text-red-700"}`} role="status">{confirmPassword === password ? "Passwords match." : "Passwords do not match."}</p> : null}
+                <button className={buttonClass} type="submit" disabled={busy}>{busy ? "Changing password…" : "Change password"}</button>
+              </form>
+            </>
+          ) : null}
+
+          {step === "mfa" ? (
+            <>
+              <p className="mt-3 text-sm leading-6 text-neutral-600">Your admin account has 2-Step Verification enabled. Enter the current 6-digit {mfaFactorType === "phone" ? "code sent to your phone" : "code from your authenticator app"} to authorize this password change.</p>
+              <form className="mt-7 space-y-5" onSubmit={(event) => void verifyMfa(event)}>
+                <label htmlFor="admin-mfa-code" className="block text-sm font-semibold">Authenticator code
+                  <input id="admin-mfa-code" className={fieldClass} type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
+                </label>
+                <button className={buttonClass} type="submit" disabled={busy || mfaCode.length !== 6}>{busy ? "Verifying…" : "Verify and continue"}</button>
+              </form>
+            </>
+          ) : null}
+
+          {error ? <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm leading-6 text-red-700" role="alert">{error}</p> : null}
+        </>
+      )}
+      {!success ? <p className="mt-7 text-center text-sm text-neutral-600"><Link className="font-semibold text-neutral-950 underline underline-offset-4" href="/auth?mode=signin">Back to login</Link></p> : null}
+    </ResetShell>
   );
 }
 
 export function ResetPasswordForm() {
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [email, setEmail] = useState("");
-  const [linkReady, setLinkReady] = useState(false);
-  const [checkingLink, setCheckingLink] = useState(true);
-  const [success, setSuccess] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(0);
-  const [error, setError] = useState("");
-  const [resendNotice, setResendNotice] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const providerError = params.get("error_description") ?? params.get("error");
-        if (providerError) throw new Error("This reset link is invalid or has expired. Request a new one below.");
-        const response = await fetch("/api/auth/password-recovery", { cache: "no-store" });
-        if (!response.ok) throw new Error("We couldn’t verify this reset link. Request a new one below.");
-        const recovery = await response.json() as { valid?: boolean; email?: string };
-        if (!active) return;
-        if (recovery.valid) {
-          setEmail(recovery.email ?? "");
-          setLinkReady(true);
-        } else {
-          setError("This reset link is invalid or has expired. Request a new one below.");
-        }
-      } catch (caught) {
-        if (active) setError(caught instanceof Error ? caught.message : "This reset link is invalid or has expired. Request a new one below.");
-      } finally {
-        if (active) setCheckingLink(false);
-      }
-    })();
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (secondsLeft <= 0) return;
-    const timer = window.setTimeout(() => setSecondsLeft((seconds) => Math.max(0, seconds - 1)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [secondsLeft]);
-
-  async function resendResetLink(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setResendNotice("");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("Enter the email address for your account to request another reset link.");
-      return;
-    }
-    setSending(true);
-    try {
-      const { error: requestError } = await withAuthRequestTimeout(createClient().auth.resetPasswordForEmail(email.trim(), { redirectTo: getResetRedirectUrl() }));
-      if (requestError) throw requestError;
-      void fetch("/api/auth/password-recovery", { method: "DELETE" });
-      setLinkReady(false);
-      setPassword("");
-      setConfirmPassword("");
-      setSecondsLeft(60);
-      setResendNotice("Reset link resent! Check your inbox and spam.");
-    } catch (caught) {
-      setError(caught instanceof AuthRequestTimeoutError ? "The request took too long. Check your connection and try again." : caught instanceof Error ? caught.message : "We couldn’t send the reset link. Please try again.");
-    } finally {
-      setSending(false);
-    }
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
-    if (!isSupabaseConfigured()) {
-      setError("Password updates are unavailable right now. Please try again later.");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const { data, error: updateError } = await withAuthRequestTimeout(createClient().auth.updateUser({ password }));
-      if (updateError) throw updateError;
-      void fetch("/api/auth/password-recovery", { method: "DELETE" });
-      if (data.user?.id) {
-        // Profile tracking is best-effort: a missing row must not block a successful password reset.
-        await createClient().from("profiles").update({ password_last_changed_at: new Date().toISOString() }).eq("id", data.user.id);
-      }
-      setSuccess(true);
-    } catch (caught) {
-      if (caught instanceof Error && /session|token|expired/i.test(caught.message)) {
-        setLinkReady(false);
-        setPassword("");
-        setConfirmPassword("");
-        void fetch("/api/auth/password-recovery", { method: "DELETE" });
-        setError("Your password reset session expired. Request a fresh link and open the newest email once.");
-      } else {
-        setError(caught instanceof AuthRequestTimeoutError ? "The request took too long. Check your connection and try again." : caught instanceof Error ? caught.message : "We couldn’t update your password. Please try again.");
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <RecoveryShell>
-      {success ? (
-        <div className="py-4 text-center" role="status">
-          <div className="success-check mx-auto grid size-24 place-items-center rounded-full bg-emerald-100 text-5xl font-bold text-emerald-600" aria-hidden="true">✓</div>
-          <h1 className="mt-6 text-3xl font-bold text-slate-950">Success</h1>
-          <p className="mt-3 text-base leading-7 text-slate-600">Your password has been changed successfully.</p>
-          <Link href="/login" className={`${primaryButtonClass} mt-7`}>Go to Login</Link>
-        </div>
-      ) : (
-        <>
-          <span className="text-xs font-bold tracking-[0.16em] text-violet-700">ACCOUNT SECURITY</span>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950">{checkingLink || linkReady ? "Choose a new password" : "This reset link can’t be used"}</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">{checkingLink || linkReady ? "Use at least 8 characters for your new password." : "The secure link may have expired or already been used. Request a fresh link below."}</p>
-          {checkingLink ? <div className="mt-7 flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-600" role="status"><span className="size-5 animate-spin rounded-full border-2 border-violet-200 border-t-violet-700" /> Verifying your reset link…</div> : null}
-          {!checkingLink && linkReady ? <form className="mt-7 space-y-5" onSubmit={(event) => void handleSubmit(event)} noValidate>
-            <label htmlFor="new-password" className="block text-sm font-semibold text-slate-800">New Password
-              <input id="new-password" className={inputClass} type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} />
-            </label>
-            <label htmlFor="confirm-password" className="block text-sm font-semibold text-slate-800">Confirm New Password
-              <input id="confirm-password" className={inputClass} type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={8} />
-            </label>
-            <button className={primaryButtonClass} type="submit" disabled={submitting}>{submitting ? "Updating password…" : "Change Password"}</button>
-          </form> : null}
-          {error ? <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm leading-6 text-rose-700" role="alert">{error}</p> : null}
-          {!checkingLink && !linkReady ? <form className="mt-5 space-y-3" onSubmit={(event) => void resendResetLink(event)}>
-            <label htmlFor="resend-email" className="block text-sm font-semibold text-slate-800">Email address
-              <input id="resend-email" className={inputClass} type="email" autoComplete="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required />
-            </label>
-            <button className="min-h-11 w-full rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={sending || secondsLeft > 0}>{sending ? "Sending…" : secondsLeft > 0 ? `Resend in ${secondsLeft}s...` : "Resend Reset Link"}</button>
-          </form> : null}
-          {linkReady ? <form className="mt-6 border-t border-slate-200 pt-5" onSubmit={(event) => void resendResetLink(event)}>
-            <label htmlFor="resend-email" className="block text-xs font-medium text-slate-500">Need another reset link? Confirm your email below.
-              <input id="resend-email" className={inputClass} type="email" autoComplete="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-            </label>
-            <button type="submit" className="mt-3 min-h-11 w-full rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50" disabled={sending || secondsLeft > 0}>{sending ? "Sending…" : secondsLeft > 0 ? `Resend in ${secondsLeft}s...` : "Resend Reset Link"}</button>
-          </form> : null}
-          {resendNotice ? <p className="mt-3 text-sm text-emerald-700" role="status">{resendNotice}</p> : null}
-          <p className="mt-6 text-center text-sm text-slate-600"><Link className="font-semibold text-violet-700 hover:text-violet-900" href="/login">Back to login</Link></p>
-        </>
-      )}
-      <style jsx>{`@keyframes success-pop { 0% { transform: scale(.5); opacity: 0 } 70% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1); opacity: 1 } } .success-check { animation: success-pop .45s ease-out both } @media (prefers-reduced-motion: reduce) { .success-check { animation: none } }`}</style>
-    </RecoveryShell>
-  );
+  return <ForgotPasswordForm />;
 }

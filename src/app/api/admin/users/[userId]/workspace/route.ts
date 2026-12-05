@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     if (!profile || profile.role !== "learner") return NextResponse.json({ error: "Learner not found." }, { status: 404 });
 
     const since = new Date();
-    since.setDate(since.getDate() - 30);
+    since.setUTCDate(since.getUTCDate() - 30);
     const [enrollments, progress, activity, card, warnings] = await Promise.all([
       db.from("enrollments").select("id, enrolled_at, courses(title, category, status)").eq("user_id", userId).order("enrolled_at", { ascending: false }),
       db.from("lesson_progress").select("lesson_id, status, completed_at").eq("user_id", userId).order("completed_at", { ascending: false }),

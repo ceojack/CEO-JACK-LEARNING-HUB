@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/src/utils/supabase/config";
 import { isOwnVerifiedMemberPhotoUrl, isVerifiedMemberTheme } from "@/src/utils/verified-member";
 import { getSupabaseConfig } from "@/src/utils/supabase/config";
 import { readJsonBody } from "@/src/utils/read-json";
+import { getWorldYear } from "@/src/utils/world-time";
 
 export const dynamic = "force-dynamic";
 
@@ -103,7 +104,7 @@ export async function POST(request: Request) {
     && Array.isArray(learner.goals) && learner.goals.length > 0,
   );
 
-  const year = new Date().getFullYear();
+  const year = getWorldYear();
   let saveError: { code?: string; message?: string } | null = null;
   let saved: Record<string, unknown> | null = null;
   for (let attempt = 0; attempt < 8; attempt += 1) {

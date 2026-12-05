@@ -58,14 +58,14 @@ export function VerifiedMemberPublicActions({ card, isOwner }: { card: VerifiedM
   }
 
   return (
-    <div className="verified-public-actions">
-      <Link className="verified-primary-button verified-get-card-link" href="/verified-member">✅ Get Your Verified Card <span aria-hidden="true">→</span></Link>
-      <button className="verified-secondary-button" type="button" onClick={() => void shareCard()}>📤 Share This Card</button>
+    <div className="mt-5 grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+      <Link className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition hover:bg-blue-500 sm:col-span-2" href="/verified-member">Get your verified card <span aria-hidden="true">→</span></Link>
+      <button className="min-h-12 rounded-xl border border-white/10 bg-white/[.04] px-4 text-sm font-semibold text-slate-200 transition hover:bg-white/[.08]" type="button" onClick={() => void shareCard()}>Share this card</button>
       {isOwner ? <>
-        <Link className="verified-secondary-button" href="/verified-member">✏️ Edit My Card</Link>
-        <button className="verified-primary-button" type="button" onClick={() => void downloadCard()} disabled={!qrImage}>⬇️ Download My Card</button>
+        <Link className="flex min-h-12 items-center justify-center rounded-xl border border-white/10 bg-white/[.04] px-4 text-sm font-semibold text-slate-200 transition hover:bg-white/[.08]" href="/verified-member">Edit my card</Link>
+        <button className="min-h-12 rounded-xl border border-white/10 bg-white/[.04] px-4 text-sm font-semibold text-slate-200 transition hover:bg-white/[.08] disabled:cursor-wait disabled:opacity-50" type="button" onClick={() => void downloadCard()} disabled={!qrImage}>Download card</button>
       </> : null}
-      {error ? <p className="verified-error" role="alert">{error}</p> : null}
+      {error ? <p className="rounded-xl border border-rose-300/20 bg-rose-300/[.06] p-3 text-sm text-rose-200 sm:col-span-2" role="alert">{error}</p> : null}
     </div>
   );
 }
