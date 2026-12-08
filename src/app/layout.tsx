@@ -61,8 +61,9 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/assets/images/banner.jpeg",
-        width: 1096,
-        height: 576,
+        width: 1774,
+        height: 887,
+        type: "image/jpeg",
         alt: "CEO JACK LEARNING HUB - Education, Digital Skills and Entrepreneurship",
       },
     ],

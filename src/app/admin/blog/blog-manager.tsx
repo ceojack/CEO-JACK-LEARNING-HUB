@@ -59,6 +59,7 @@ export function BlogManager() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "published" | "draft">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [actionMenu, setActionMenu] = useState<{ articleId: string; top: number; left: number } | null>(null);
   const [editor, setEditor] = useState<Editor>(emptyEditor);
   const [slugEdited, setSlugEdited] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -83,6 +84,29 @@ export function BlogManager() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    if (!actionMenu) return;
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (!(event.target instanceof Element) || !event.target.closest("[data-blog-actions]")) setActionMenu(null);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setActionMenu(null);
+    }
+    function closeOnViewportChange() {
+      setActionMenu(null);
+    }
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("resize", closeOnViewportChange);
+    window.addEventListener("scroll", closeOnViewportChange, true);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("resize", closeOnViewportChange);
+      window.removeEventListener("scroll", closeOnViewportChange, true);
+    };
+  }, [actionMenu]);
+
   const visibleArticles = useMemo(() => articles.filter((article) => {
     const matchesFilter = filter === "all" || article.status === filter;
     const term = query.trim().toLowerCase();
@@ -98,6 +122,7 @@ export function BlogManager() {
   }
 
   function editArticle(article: Article) {
+    setActionMenu(null);
     setSelectedId(article.id);
     setEditor(asEditor(article));
     setSlugEdited(true);
@@ -158,6 +183,7 @@ export function BlogManager() {
   }
 
   async function deleteArticle(article: Article) {
+    setActionMenu(null);
     if (!window.confirm(`Delete “${article.title}”? This cannot be undone.`)) return;
     setError("");
     try {
@@ -170,6 +196,21 @@ export function BlogManager() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The article could not be deleted.");
     }
+  }
+
+  function toggleActionMenu(articleId: string, event: React.MouseEvent<HTMLButtonElement>) {
+    if (actionMenu?.articleId === articleId) {
+      setActionMenu(null);
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const width = 176;
+    const estimatedHeight = 96;
+    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    const top = rect.bottom + estimatedHeight + 8 < window.innerHeight
+      ? rect.bottom + 8
+      : Math.max(8, rect.top - estimatedHeight - 8);
+    setActionMenu({ articleId, top, left });
   }
 
   function updateField<K extends keyof Editor>(key: K, value: Editor[K]) {
@@ -195,9 +236,19 @@ export function BlogManager() {
         <section className="min-w-0 rounded-2xl border border-white/10 bg-[#10182a] p-4 sm:p-5" aria-label="Article list">
           <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Your articles <span className="ml-1 text-sm font-normal text-slate-500">{articles.length}</span></h2><div className="flex gap-1 rounded-lg border border-white/10 bg-[#090f1e] p-1">{(["all", "published", "draft"] as const).map((status) => <button key={status} onClick={() => setFilter(status)} type="button" className={`rounded-md px-2.5 py-1.5 text-xs capitalize ${filter === status ? "bg-indigo-400/15 text-indigo-100" : "text-slate-500 hover:text-white"}`}>{status}</button>)}</div></div>
           <label className="mt-4 block"><span className="sr-only">Search articles</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, URL, or category" className={fieldClass} /></label>
-          {loading ? <div className="mt-4 animate-pulse rounded-xl bg-white/[.04] p-6 text-sm text-slate-500">Loading articles…</div> : visibleArticles.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-white/10 p-6 text-sm text-slate-400">No articles match this view.</p> : <div className="mt-4 divide-y divide-white/[.07]">{visibleArticles.map((article) => <article key={article.id} className="flex items-center gap-3 py-4 first:pt-1 last:pb-1"><button type="button" onClick={() => editArticle(article)} className="min-w-0 flex-1 text-left"><span className="flex flex-wrap items-center gap-2"><strong className="truncate text-sm font-semibold text-slate-100">{article.title}</strong><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${article.status === "published" ? "bg-emerald-400/10 text-emerald-200" : "bg-amber-400/10 text-amber-200"}`}>{article.status}</span></span><span className="mt-1 block truncate text-xs text-slate-500">/blog/{article.slug} · {article.category}</span></button><button type="button" onClick={() => void deleteArticle(article)} className="min-h-9 shrink-0 rounded-lg border border-white/10 px-3 text-xs text-slate-400 hover:border-rose-300/20 hover:text-rose-200">Delete</button></article>)}</div>}
+          {loading ? <div className="mt-4 animate-pulse rounded-xl bg-white/[.04] p-6 text-sm text-slate-500">Loading articles…</div> : visibleArticles.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-white/10 p-6 text-sm text-slate-400">No articles match this view.</p> : <div className="mt-4 divide-y divide-white/[.07]">{visibleArticles.map((article) => <article key={article.id} className="flex items-center gap-3 py-4 first:pt-1 last:pb-1"><button type="button" onClick={() => editArticle(article)} className="min-w-0 flex-1 text-left"><span className="flex flex-wrap items-center gap-2"><strong className="truncate text-sm font-semibold text-slate-100">{article.title}</strong><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${article.status === "published" ? "bg-emerald-400/10 text-emerald-200" : "bg-amber-400/10 text-amber-200"}`}>{article.status}</span></span><span className="mt-1 block truncate text-xs text-slate-500">/blog/{article.slug} · {article.category}</span></button><button type="button" data-blog-actions aria-label={`More actions for ${article.title}`} aria-expanded={actionMenu?.articleId === article.id} aria-controls={`blog-actions-${article.id}`} onClick={(event) => toggleActionMenu(article.id, event)} className="inline-grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 text-xl leading-none text-slate-300 transition hover:border-indigo-300/30 hover:bg-indigo-400/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-300">⋯</button></article>)}</div>}
           <details className="mt-6 rounded-xl border border-white/[.08] bg-white/[.02] p-4"><summary className="cursor-pointer text-sm font-semibold text-slate-300">Starter articles from the site</summary><p className="mt-2 text-xs leading-5 text-slate-500">Add these existing site articles to the database to edit or unpublish them here.</p><div className="mt-3 grid gap-2">{blogPosts.filter((starter) => !articles.some((article) => article.slug === starter.slug)).map((starter) => <button type="button" key={starter.slug} onClick={() => editStarterArticle(starter)} className="rounded-lg border border-white/[.07] p-3 text-left text-xs text-slate-300 hover:border-indigo-300/30 hover:bg-indigo-400/[.06]">{starter.title}<span className="mt-1 block text-[10px] text-slate-600">Add to catalog to manage this article</span></button>)}</div></details>
         </section>
+
+        {actionMenu ? (() => {
+          const article = visibleArticles.find((item) => item.id === actionMenu.articleId);
+          if (!article) return null;
+          return <div id={`blog-actions-${article.id}`} data-blog-actions className="fixed z-[60] w-44 overflow-hidden rounded-xl border border-white/10 bg-[#111a2c] p-1.5 shadow-2xl shadow-black/50" style={{ top: actionMenu.top, left: actionMenu.left }}>
+            <button type="button" className="block w-full rounded-lg px-3 py-2.5 text-left text-sm text-slate-200 hover:bg-white/[.06]" onClick={() => editArticle(article)}>Edit article</button>
+            <div className="my-1 border-t border-white/[.08]" />
+            <button type="button" className="block w-full rounded-lg px-3 py-2.5 text-left text-sm text-red-200 hover:bg-red-400/10" onClick={() => void deleteArticle(article)}>Delete article</button>
+          </div>;
+        })() : null}
 
         <section className="min-w-0 rounded-2xl border border-white/10 bg-[#10182a] p-4 sm:p-5" aria-label="Article editor">
           <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">{selectedId ? "Edit article" : "Article editor"}</h2>{selectedId ? <button type="button" onClick={createArticle} className="text-xs text-slate-400 hover:text-white">New article</button> : null}</div>
