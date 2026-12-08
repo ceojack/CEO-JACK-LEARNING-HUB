@@ -71,6 +71,62 @@ export type Subject = {
   iconColor: string;
 };
 
+export type SubjectLearningStep = {
+  id: "learn" | "practice" | "apply";
+  title: string;
+  focus: string;
+  minutes: number;
+  prompt: string;
+};
+
+/** A consistent, class-aware learning path for every subject in the hub. */
+export function getSubjectLearningPlan(subjectName: string, classValue: string): SubjectLearningStep[] {
+  const classLabel = getClassLabel(classValue);
+  const nursery = ["baby-class", "middle-class", "top-class"].includes(classValue);
+  const secondary = classValue.startsWith("S");
+  const classNumber = Number(classValue.slice(1)) || 1;
+  const subject = subjectName.toLowerCase();
+
+  const topics: Record<string, { early: string; middle: string; advanced: string }> = {
+    mathematics: nursery
+      ? { early: "counting objects and recognizing shapes", middle: "counting and comparing groups", advanced: "numbers and simple patterns" }
+      : secondary
+        ? { early: "number patterns and algebra", middle: "linear equations and geometry", advanced: "functions, trigonometry, and statistics" }
+        : { early: "number sense and place value", middle: "multiplication, division, and fractions", advanced: "fractions, decimals, and multi-step problems" },
+    english: { early: "letter sounds and simple sentences", middle: "reading comprehension and vocabulary", advanced: "grammar and composition writing" },
+    "english language": { early: "clear sentences and new words", middle: "comprehension and paragraph writing", advanced: "argument, analysis, and composition" },
+    literacy: { early: "letter sounds and familiar words", middle: "reading fluency and comprehension", advanced: "summarizing and clear writing" },
+    science: secondary
+      ? { early: "cells and classification", middle: "body systems and energy", advanced: "ecology and scientific investigation" }
+      : { early: "plants, animals, and the senses", middle: "matter, energy, and the environment", advanced: "ecosystems and scientific investigation" },
+    biology: { early: "cells and classification", middle: "body systems and ecology", advanced: "genetics and ecosystems" },
+    chemistry: { early: "states of matter and particles", middle: "elements and chemical change", advanced: "reactions and quantitative chemistry" },
+    physics: { early: "measurement and forces", middle: "motion, energy, and waves", advanced: "electricity and mechanics" },
+    "social studies": { early: "family, community, and helpers", middle: "maps, local places, and citizenship", advanced: "East African geography and civic life" },
+    "religious education": { early: "kindness and caring for others", middle: "values, choices, and community", advanced: "beliefs, responsibility, and respectful dialogue" },
+    "creative arts": { early: "shapes, colors, and rhythm", middle: "design, patterns, and expression", advanced: "planning and presenting a creative work" },
+    "physical education": { early: "movement, balance, and safe play", middle: "fitness, coordination, and teamwork", advanced: "health, training, and fair play" },
+    geography: { early: "maps and the physical environment", middle: "weather, climate, and population", advanced: "regions, resources, and development" },
+    history: { early: "timelines and historical sources", middle: "communities and East African history", advanced: "change, evidence, and historical interpretation" },
+    ict: { early: "computer parts and safe use", middle: "files, the internet, and digital safety", advanced: "algorithms and practical digital projects" },
+    entrepreneurship: { early: "needs, ideas, and helpful services", middle: "customers, costs, and simple business plans", advanced: "marketing, finance, and business growth" },
+    kiswahili: { early: "greetings and everyday words", middle: "vocabulary, grammar, and short conversations", advanced: "reading, composition, and fluent conversation" },
+  };
+  const topic = (topics[subject] ?? { early: `${subjectName} foundations`, middle: `${subjectName} skills and examples`, advanced: `${subjectName} problem-solving` });
+  const focus = nursery ? topic.early : secondary ? (classNumber <= 2 ? topic.early : classNumber <= 4 ? topic.middle : topic.advanced) : (classNumber <= 2 ? topic.early : classNumber <= 4 ? topic.middle : topic.advanced);
+  const steps = [
+    { id: "learn" as const, title: "Learn the idea", minutes: 8, action: `Explain ${focus} in a short, clear section. Start with a familiar example, define any new words, show one worked example, then ask me one check-for-understanding question and wait for my answer.` },
+    { id: "practice" as const, title: "Practise together", minutes: 10, action: `Guide me through three short ${subjectName} questions about ${focus}, one at a time. Give a small hint if I get stuck, explain the reasoning after I try, and adjust the difficulty to my level.` },
+    { id: "apply" as const, title: "Use what you learned", minutes: 12, action: `Give me one safe, age-appropriate real-life or creative task using ${focus}. Break it into steps, let me do the thinking, and finish with a simple reflection question.` },
+  ];
+
+  return steps.map((step) => ({
+    ...step,
+    focus,
+    prompt: `Act as a patient, encouraging tutor. I am in ${classLabel} and learning ${subjectName}. ${step.action} Use age-appropriate language and do not give me all answers at once.`,
+  }));
+}
+
 export const primarySubjects: Subject[] = [
   { name: "Mathematics", icon: "∑", description: "Numbers, calculations, shapes, and problem-solving.", color: "#eeedff", iconColor: "#6858d8" },
   { name: "English", icon: "Aa", description: "Grammar, reading, writing, and communication.", color: "#eaf3ff", iconColor: "#367ed5" },

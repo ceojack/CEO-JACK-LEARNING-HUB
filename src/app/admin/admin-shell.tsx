@@ -13,6 +13,7 @@ const navGroups = [
     { href: "/admin/courses", label: "Courses", icon: "▤" },
     { href: "/admin/enrollments", label: "Enrollments", icon: "⇄" },
     { href: "/admin/content", label: "Content", icon: "▣" },
+    { href: "/admin/blog", label: "Blog", icon: "✎" },
   ] },
   { title: "SYSTEM", items: [{ href: "/admin/settings", label: "Settings", icon: "⚙" }] },
 ];

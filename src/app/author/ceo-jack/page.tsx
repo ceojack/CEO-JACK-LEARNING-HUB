@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/src/components/footer";
 import { SiteHeader } from "@/src/components/header";
-import { blogPosts } from "@/src/utils/blog-posts";
+import { getPublishedBlogPosts } from "@/src/utils/blog-catalog";
 
 const siteUrl = "https://ceojacklearninghub.com";
 const profileUrl = `${siteUrl}/author/ceo-jack`;
@@ -57,7 +57,10 @@ const profileSchema = {
   },
 };
 
-export default function CeoJackAuthorPage() {
+export const dynamic = "force-dynamic";
+
+export default async function CeoJackAuthorPage() {
+  const blogPosts = await getPublishedBlogPosts();
   return (
     <div className={"blog-page blog-shell author-page [--blog-bg:#080d1b] [--blog-surface:#10182a] [--blog-surface-raised:#151f35] [--blog-text:#f5f7ff] [--blog-muted:#a7b1c7] [--blog-blue:#819aff] [--blog-violet:#b19bff] [--blog-border:rgba(255,_255,_255,_.1)] [min-height:70vh] [color:var(--blog-text)] [background:var(--blog-bg)] [font-family:'DM_Sans',_sans-serif] [line-height:1.72] [letter-spacing:.008em] [&_h1]:[font-family:'Space_Grotesk',_sans-serif] [&_h1]:[letter-spacing:-.025em] [&_h2]:[font-family:'Space_Grotesk',_sans-serif] [&_h2]:[letter-spacing:-.025em] [&_h3]:[font-family:'Space_Grotesk',_sans-serif] [&_h3]:[letter-spacing:-.025em] [&_h4]:[font-family:'Space_Grotesk',_sans-serif] [&_h4]:[letter-spacing:-.025em] [&_a]:[color:inherit] [&_a]:[text-decoration:none] [&_a:hover]:[color:var(--blog-blue)] !motion-reduce:[&_*]:[scroll-behavior:auto] !motion-reduce:[&_*]:[transition-duration:.01ms] !motion-reduce:[&_*::before]:[scroll-behavior:auto] !motion-reduce:[&_*::before]:[transition-duration:.01ms] !motion-reduce:[&_*::after]:[scroll-behavior:auto] !motion-reduce:[&_*::after]:[transition-duration:.01ms]"}>
       <div className="page-bg" aria-hidden="true" />

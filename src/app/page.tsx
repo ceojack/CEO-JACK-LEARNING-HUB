@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { SiteFooter } from "@/src/components/footer";
 import { SiteHeader } from "@/src/components/header";
@@ -137,44 +138,23 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className={"hero-product reveal reveal-delay [position:relative] max-[1000px]:[max-width:700px] max-[1024px]:[min-width:0] max-[1024px]:[width:100%] max-[768px]:[max-width:100%] [opacity:0] [transform:translateY(22px)] [transition:opacity_.7s_ease,_transform_.7s_ease] [transition-delay:.08s]"}>
-              <div className={"product-window [position:relative] [overflow:hidden] [border:1px_solid_rgba(255,255,255,.11)] [border-radius:26px] [background:linear-gradient(_145deg,_rgba(24,35,63,.95),_rgba(12,19,37,.96)_)] [box-shadow:var(--shadow)] max-[1024px]:[min-width:0] max-[1024px]:[width:100%]"}>
-                <div className={"window-top [height:48px] [padding:0_18px] [display:flex] [align-items:center] [gap:15px] [border-bottom:1px_solid_var(--line)] [color:#7f8ca5] [font-size:9px] [letter-spacing:.12em] max-[320px]:[gap:7px] max-[320px]:[padding-inline:10px] max-[320px]:[font-size:7px] max-[320px]:[letter-spacing:.06em]"}>
-                  <div className={"window-dots [display:flex] [gap:5px] [&_i]:[width:6px] [&_i]:[height:6px] [&_i]:[border-radius:50%] [&_i]:[background:#536078]"}><i /><i /><i /></div>
-                  <span>CEO JACK LEARNING HUB</span>
-                  <span className={"online [margin-left:auto] [display:flex] [align-items:center] [gap:5px] [&_b]:[width:5px] [&_b]:[height:5px] [&_b]:[border-radius:50%] [&_b]:[background:var(--green)]"}><b />Learning</span>
-                </div>
-                <div className={"product-body [padding:30px] max-[780px]:[padding:22px] max-[768px]:[padding:clamp(16px,_4vw,_24px)] max-[320px]:[padding:14px]"}>
-                  <div className={"preview-heading [&_small]:[color:#7e8ca5] [&_small]:[font-size:9px] [&_small]:[letter-spacing:.15em] [&_small]:[font-weight:800] [&_h2]:[margin-top:7px] [&_h2]:[font-family:\"Space_Grotesk\",_sans-serif] [&_h2]:[font-size:25px] [&_h2]:[letter-spacing:-.03em] max-[768px]:[&_h2]:[font-size:clamp(20px,_5vw,_25px)]"}>
-                    <small>YOUR LEARNING JOURNEY</small>
-                    <h2>What will you develop today?</h2>
-                  </div>
-                  <div className={"preview-grid [display:grid] [grid-template-columns:1fr_1fr] [gap:11px] [margin-top:24px] max-[780px]:[grid-template-columns:1fr]"}>
-                    <Link href="/education" className={"preview-card education [min-height:122px] [position:relative] [display:grid] [grid-template-columns:auto_1fr_auto] [align-items:start] [gap:11px] [padding:16px] [border:1px_solid_var(--line)] [border-radius:16px] [background:rgba(255,255,255,.035)] [transition:transform_.2s_ease,_background_.2s_ease] [&:hover]:[transform:translateY(-3px)] [&:hover]:[background:rgba(255,255,255,.06)] [&:nth-child(3)]:[grid-column:1_/_-1] [&:nth-child(3)]:[min-height:92px] [&:nth-child(3)]:[align-items:center] [&_strong]:[display:block] [&_strong]:[font-size:13px] [&_strong]:[margin-top:2px] [&_p]:[color:#7f8ca5] [&_p]:[font-size:11px] [&_p]:[line-height:1.5] [&_p]:[margin-top:5px] [&_>_span]:[color:#8d98ae] [&_>_span]:[font-size:16px] max-[780px]:[&:nth-child(3)]:[grid-column:auto] max-[320px]:[grid-template-columns:34px_minmax(0,_1fr)_auto] max-[320px]:[gap:8px] max-[320px]:[padding:12px]"}>
-                      <div className={"preview-icon [display:grid] [place-items:center] [flex:0_0_auto] [width:42px] [height:42px] [border-radius:12px] [color:#fff] [font-family:\"Space_Grotesk\",_sans-serif] [font-weight:700] [background:rgba(69,211,156,.1)] [border:1px_solid_rgba(99,133,255,.22)] [border-color:rgba(69,211,156,.18)] max-[320px]:[width:34px] max-[320px]:[height:34px]"}>▦</div>
-                      <div><strong>Education Hub</strong><p>Learn by class, subject and topic.</p></div>
-                      <span>→</span>
-                    </Link>
-                    <Link href="/digital-skills" className={"preview-card skills [min-height:122px] [position:relative] [display:grid] [grid-template-columns:auto_1fr_auto] [align-items:start] [gap:11px] [padding:16px] [border:1px_solid_var(--line)] [border-radius:16px] [background:rgba(255,255,255,.035)] [transition:transform_.2s_ease,_background_.2s_ease] [&:hover]:[transform:translateY(-3px)] [&:hover]:[background:rgba(255,255,255,.06)] [&:nth-child(3)]:[grid-column:1_/_-1] [&:nth-child(3)]:[min-height:92px] [&:nth-child(3)]:[align-items:center] [&_strong]:[display:block] [&_strong]:[font-size:13px] [&_strong]:[margin-top:2px] [&_p]:[color:#7f8ca5] [&_p]:[font-size:11px] [&_p]:[line-height:1.5] [&_p]:[margin-top:5px] [&_>_span]:[color:#8d98ae] [&_>_span]:[font-size:16px] max-[780px]:[&:nth-child(3)]:[grid-column:auto] max-[320px]:[grid-template-columns:34px_minmax(0,_1fr)_auto] max-[320px]:[gap:8px] max-[320px]:[padding:12px]"}>
-                      <div className={"preview-icon [display:grid] [place-items:center] [flex:0_0_auto] [width:42px] [height:42px] [border-radius:12px] [color:#fff] [font-family:\"Space_Grotesk\",_sans-serif] [font-weight:700] [background:rgba(69,211,156,.1)] [border:1px_solid_rgba(99,133,255,.22)] [border-color:rgba(69,211,156,.18)] max-[320px]:[width:34px] max-[320px]:[height:34px]"}>&lt;/&gt;</div>
-                      <div><strong>Digital Skills</strong><p>Build practical technology skills.</p></div>
-                      <span>→</span>
-                    </Link>
-                    <Link href="/entrepreneurship" className={"preview-card business [min-height:122px] [position:relative] [display:grid] [grid-template-columns:auto_1fr_auto] [align-items:start] [gap:11px] [padding:16px] [border:1px_solid_var(--line)] [border-radius:16px] [background:rgba(255,255,255,.035)] [transition:transform_.2s_ease,_background_.2s_ease] [&:hover]:[transform:translateY(-3px)] [&:hover]:[background:rgba(255,255,255,.06)] [&:nth-child(3)]:[grid-column:1_/_-1] [&:nth-child(3)]:[min-height:92px] [&:nth-child(3)]:[align-items:center] [&_strong]:[display:block] [&_strong]:[font-size:13px] [&_strong]:[margin-top:2px] [&_p]:[color:#7f8ca5] [&_p]:[font-size:11px] [&_p]:[line-height:1.5] [&_p]:[margin-top:5px] [&_>_span]:[color:#8d98ae] [&_>_span]:[font-size:16px] max-[780px]:[&:nth-child(3)]:[grid-column:auto] max-[320px]:[grid-template-columns:34px_minmax(0,_1fr)_auto] max-[320px]:[gap:8px] max-[320px]:[padding:12px]"}>
-                      <div className={"preview-icon [display:grid] [place-items:center] [flex:0_0_auto] [width:42px] [height:42px] [border-radius:12px] [color:#fff] [font-family:\"Space_Grotesk\",_sans-serif] [font-weight:700] [background:rgba(69,211,156,.1)] [border:1px_solid_rgba(99,133,255,.22)] [border-color:rgba(69,211,156,.18)] max-[320px]:[width:34px] max-[320px]:[height:34px]"}>↗</div>
-                      <div><strong>Entrepreneurship</strong><p>Turn ideas into opportunities.</p></div>
-                      <span>→</span>
-                    </Link>
-                  </div>
-                  <Link href="/ai" className={"ai-preview [margin-top:12px] [padding:15px] [display:grid] [grid-template-columns:auto_1fr_auto] [align-items:center] [gap:12px] [border:1px_solid_rgba(99,133,255,.25)] [border-radius:15px] [background:linear-gradient(_90deg,_rgba(99,133,255,.12),_rgba(155,123,255,.05)_)] [&_small]:[display:block] [&_small]:[color:#8e83ff] [&_small]:[font-size:8px] [&_small]:[font-weight:800] [&_small]:[letter-spacing:.15em] [&_strong]:[display:block] [&_strong]:[font-size:12px] [&_strong]:[margin-top:3px] [&_>_span]:[color:#aab4c8] [&_>_span]:[font-size:10px] max-[320px]:[grid-template-columns:32px_minmax(0,_1fr)] max-[320px]:[gap:8px] max-[320px]:[padding:12px] max-[320px]:[&_>_span]:[grid-column:2]"}>
-                    <div className={"ai-symbol [width:38px] [height:38px] [display:grid] [place-items:center] [border-radius:11px] [background:linear-gradient(_135deg,_var(--primary),_var(--primary-2)_)]"}>✦</div>
-                    <div><small>CEO JACK AI</small><strong>Your learning companion</strong></div>
-                    <span>Ask AI →</span>
-                  </Link>
-                </div>
-              </div>
-              <div className={"floating-note note-one [position:absolute] [padding:9px_12px] [border:1px_solid_var(--line)] [border-radius:10px] [color:#cbd4e3] [background:rgba(10,16,32,.9)] [box-shadow:0_12px_30px_rgba(0,0,0,.25)] [font-size:10px] [font-weight:700] [backdrop-filter:blur(10px)] max-[560px]:[display:none] [left:-22px] [top:-40px] [z-index:2] max-[780px]:[left:-5px] max-[768px]:[left:8px]"}>Personalized learning</div>
-              <div className={"floating-note note-two [position:absolute] [padding:9px_12px] [border:1px_solid_var(--line)] [border-radius:10px] [color:#cbd4e3] [background:rgba(10,16,32,.9)] [box-shadow:0_12px_30px_rgba(0,0,0,.25)] [font-size:10px] [font-weight:700] [backdrop-filter:blur(10px)] max-[560px]:[display:none] [right:-24px] [bottom:14%] max-[780px]:[right:-5px] max-[768px]:[right:8px]"}>Learn • Build • Grow</div>
+            <div className={"hero-product reveal reveal-delay relative w-full max-w-[700px] opacity-0 translate-y-[22px] transition duration-700 delay-100 max-[1024px]:min-w-0 max-[1024px]:w-full max-[768px]:max-w-full"}>
+              <figure className="overflow-hidden rounded-[26px] border border-white/10 bg-[#10182a] shadow-2xl shadow-black/30">
+                <Image
+                  src="/assets/images/banner.jpeg"
+                  alt="CEO JACK Learning Hub — Learn, Create, Develop"
+                  width={1774}
+                  height={886}
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="h-auto w-full object-contain"
+                  preload
+                />
+              </figure>
+              <nav aria-label="Explore learning hubs" className="mt-3 grid grid-cols-3 gap-2">
+                <Link href="/education" className="rounded-xl border border-white/10 bg-white/[.04] px-2 py-3 text-center text-xs font-semibold text-slate-200 transition hover:bg-white/[.09] sm:px-3">Education Hub</Link>
+                <Link href="/digital-skills" className="rounded-xl border border-white/10 bg-white/[.04] px-2 py-3 text-center text-xs font-semibold text-slate-200 transition hover:bg-white/[.09] sm:px-3">Digital Skills</Link>
+                <Link href="/entrepreneurship" className="rounded-xl border border-white/10 bg-white/[.04] px-2 py-3 text-center text-xs font-semibold text-slate-200 transition hover:bg-white/[.09] sm:px-3">Entrepreneurship</Link>
+              </nav>
             </div>
           </div>
         </section>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { SiteFooter } from "@/src/components/footer";
 import { SiteHeader } from "@/src/components/header";
 import { BlogAdPlaceholder } from "@/src/components/blog-ad-placeholder";
-import { blogPosts } from "@/src/utils/blog-posts";
+import { getPublishedBlogPosts } from "@/src/utils/blog-catalog";
 
 const siteUrl = "https://ceojacklearninghub.com";
 
@@ -24,25 +24,6 @@ export const metadata: Metadata = {
   },
 };
 
-const blogSchema = {
-  "@context": "https://schema.org",
-  "@type": "Blog",
-  name: "CEO JACK Learning Blog",
-  description: metadata.description,
-  url: `${siteUrl}/blog`,
-  publisher: {
-    "@type": "Organization",
-    name: "CEO JACK LEARNING HUB",
-    url: siteUrl,
-  },
-  blogPost: blogPosts.map((post) => ({
-    "@type": "BlogPosting",
-    headline: post.title,
-    url: `${siteUrl}/blog/${post.slug}`,
-    datePublished: post.datePublished,
-  })),
-};
-
 function formatDate(date: string) {
   return new Intl.DateTimeFormat("en", {
     year: "numeric",
@@ -52,9 +33,21 @@ function formatDate(date: string) {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
-export default function BlogPage() {
+export const dynamic = "force-dynamic";
+
+export default async function BlogPage() {
+  const blogPosts = await getPublishedBlogPosts();
   const [featuredPost, ...otherPosts] = blogPosts;
   const latestPosts = [...otherPosts].sort((a, b) => b.datePublished.localeCompare(a.datePublished));
+  const blogSchema = {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: "CEO JACK Learning Blog",
+    description: metadata.description,
+    url: `${siteUrl}/blog`,
+    publisher: { "@type": "Organization", name: "CEO JACK LEARNING HUB", url: siteUrl },
+    blogPost: blogPosts.map((post) => ({ "@type": "BlogPosting", headline: post.title, url: `${siteUrl}/blog/${post.slug}`, datePublished: post.datePublished })),
+  };
 
   return (
     <div className={"blog-page blog-shell [--blog-bg:#080d1b] [--blog-surface:#10182a] [--blog-surface-raised:#151f35] [--blog-text:#f5f7ff] [--blog-muted:#a7b1c7] [--blog-blue:#819aff] [--blog-violet:#b19bff] [--blog-border:rgba(255,_255,_255,_.1)] [min-height:70vh] [color:var(--blog-text)] [background:var(--blog-bg)] [font-family:'DM_Sans',_sans-serif] [line-height:1.72] [letter-spacing:.008em] [&_h1]:[font-family:'Space_Grotesk',_sans-serif] [&_h1]:[letter-spacing:-.025em] [&_h2]:[font-family:'Space_Grotesk',_sans-serif] [&_h2]:[letter-spacing:-.025em] [&_h3]:[font-family:'Space_Grotesk',_sans-serif] [&_h3]:[letter-spacing:-.025em] [&_h4]:[font-family:'Space_Grotesk',_sans-serif] [&_h4]:[letter-spacing:-.025em] [&_a]:[color:inherit] [&_a]:[text-decoration:none] [&_a:hover]:[color:var(--blog-blue)] !motion-reduce:[&_*]:[scroll-behavior:auto] !motion-reduce:[&_*]:[transition-duration:.01ms] !motion-reduce:[&_*::before]:[scroll-behavior:auto] !motion-reduce:[&_*::before]:[transition-duration:.01ms] !motion-reduce:[&_*::after]:[scroll-behavior:auto] !motion-reduce:[&_*::after]:[transition-duration:.01ms]"}>
@@ -81,9 +74,9 @@ export default function BlogPage() {
             <div><span className={"blog-kicker [display:inline-flex] [align-items:center] [gap:9px] [color:var(--blog-blue)] [font-size:11px] [font-weight:800] [letter-spacing:1.6px]"}>START HERE</span><h2 id="featured-heading">Featured guide</h2></div>
             <span className={"blog-count [margin:0_0_3px] [color:var(--blog-muted)] [font-size:13px]"}>{blogPosts.length} practical guides</span>
           </div>
-          <article className={"blog-featured-card [display:grid] [grid-template-columns:1.08fr_.92fr] [overflow:hidden] [border:1px_solid_var(--blog-border)] [border-radius:22px] [background:linear-gradient(130deg,_var(--blog-surface-raised),_var(--blog-surface))] [box-shadow:0_24px_70px_rgba(0,0,0,.2)] max-[820px]:[grid-template-columns:1fr_1fr] max-[780px]:[grid-template-columns:1fr]"}>
+          {featuredPost ? <article className={"blog-featured-card [display:grid] [grid-template-columns:1.08fr_.92fr] [overflow:hidden] [border:1px_solid_var(--blog-border)] [border-radius:22px] [background:linear-gradient(130deg,_var(--blog-surface-raised),_var(--blog-surface))] [box-shadow:0_24px_70px_rgba(0,0,0,.2)] max-[820px]:[grid-template-columns:1fr_1fr] max-[780px]:[grid-template-columns:1fr]"}>
             <Link href={`/blog/${featuredPost.slug}`} className={"blog-featured-image [position:relative] [display:block] [min-height:355px] [overflow:hidden] [background:#111a30] [&::after]:[position:absolute] [&::after]:[inset:40%_0_0] [&::after]:[background:linear-gradient(transparent,_rgba(5,_8,_18,_.74))] [&::after]:[content:\"\"] [&::after]:[pointer-events:none] [&_img]:[object-fit:cover] [&_img]:[transition:transform_.5s_ease] [&:hover_img]:[transform:scale(1.035)] max-[820px]:[min-height:320px] max-[780px]:[min-height:245px]"} aria-label={`Read ${featuredPost.title}`}>
-              <Image src={featuredPost.image} alt={featuredPost.imageAlt} fill sizes="(max-width: 800px) 100vw, 52vw" preload />
+              <Image src={featuredPost.image} alt={featuredPost.imageAlt} fill sizes="(max-width: 800px) 100vw, 52vw" preload unoptimized />
               <span className={"blog-image-credit [position:absolute] [z-index:1] [right:14px] [bottom:12px] [color:rgba(255,255,255,.8)] [font-size:10px]"}>{featuredPost.imageCredit}</span>
             </Link>
             <div className={"blog-featured-copy [display:flex] [flex-direction:column] [align-items:flex-start] [padding:clamp(26px,_4vw,_48px)] [&_h3]:[margin:22px_0_13px] [&_h3]:[font-size:clamp(26px,_3.3vw,_38px)] [&_h3]:[letter-spacing:-.025em] [&_h3]:[line-height:1.28] [&_>_p]:[margin:0] [&_>_p]:[color:var(--blog-muted)] [&_>_p]:[font-size:15px] [&_>_p]:[line-height:1.7] max-[820px]:[padding:25px] max-[820px]:[&_h3]:[font-size:27px] max-[780px]:[min-height:320px] max-[780px]:[padding:23px] max-[780px]:[&_h3]:[margin-top:17px] max-[780px]:[&_h3]:[font-size:27px] max-[780px]:[&_h3]:[line-height:1.32] max-[780px]:[&_>_p]:[font-size:16px] max-[780px]:[&_>_p]:[line-height:1.85]"}>
@@ -94,7 +87,7 @@ export default function BlogPage() {
               <Link href="/author/ceo-jack" className={"blog-author-profile-link [display:inline-flex] [align-items:center] [gap:9px] [align-self:flex-start] [margin-top:12px] [padding:9px_13px] [border:1px_solid_rgba(129,154,255,.34)] [border-radius:10px] [color:#dce4ff] [background:rgba(99,133,255,.12)] [font-size:12px] [font-weight:800] [transition:border-color_.2s_ease,_background_.2s_ease,_transform_.2s_ease] [&_span]:[color:var(--blog-blue)] [&_span]:[transition:transform_.2s_ease] [&:hover]:[transform:translateY(-1px)] [&:hover]:[border-color:rgba(129,154,255,.65)] [&:hover]:[background:rgba(99,133,255,.2)] [&:hover]:[color:#fff] [&:hover_span]:[transform:translateX(3px)]"}>Meet the author <span aria-hidden="true">→</span></Link>
               <Link className={"blog-read-link [display:inline-flex] [align-items:center] [gap:9px] [margin-top:auto] [padding-top:24px] ![color:var(--blog-blue)] [font-size:14px] [font-weight:800] [&_span]:[transition:transform_.2s_ease] [&:hover_span]:[transform:translateX(4px)]"} href={`/blog/${featuredPost.slug}`}>Read the guide <span aria-hidden="true">→</span></Link>
             </div>
-          </article>
+          </article> : <p className="rounded-2xl border border-white/10 bg-white/[.03] p-8 text-sm text-slate-300">No articles are published right now. Please check back soon.</p>}
         </section>
 
         <section className={"container blog-library-section [width:min(1160px,_calc(100%_-_48px))] [margin-inline:auto] max-[780px]:[width:min(100%_-_32px,_560px)] [padding-top:78px] max-[780px]:[padding-top:58px]"} aria-labelledby="latest-heading">
@@ -106,7 +99,7 @@ export default function BlogPage() {
             {latestPosts.map((post, index) => (
               <article className={"blog-card [overflow:hidden] [border:1px_solid_var(--blog-border)] [border-radius:18px] [background:linear-gradient(145deg,_rgba(21,31,53,.9),_rgba(16,24,42,.96))] [transition:transform_.2s_ease,_border-color_.2s_ease] [&:hover]:[transform:translateY(-4px)] [&:hover]:[border-color:rgba(129,154,255,.4)]"} key={post.slug}>
                 <Link className={"blog-card-image [position:relative] [display:block] [min-height:260px] [overflow:hidden] [background:#111a30] [&::after]:[position:absolute] [&::after]:[inset:40%_0_0] [&::after]:[background:linear-gradient(transparent,_rgba(5,_8,_18,_.74))] [&::after]:[content:\"\"] [&::after]:[pointer-events:none] [&_img]:[object-fit:cover] [&_img]:[transition:transform_.5s_ease] [&:hover_img]:[transform:scale(1.035)] max-[780px]:[min-height:235px]"} href={`/blog/${post.slug}`} aria-label={`Read ${post.title}`}>
-                  <Image src={post.image} alt={post.imageAlt} fill sizes="(max-width: 680px) 100vw, (max-width: 1000px) 50vw, 33vw" />
+                  <Image src={post.image} alt={post.imageAlt} fill sizes="(max-width: 680px) 100vw, (max-width: 1000px) 50vw, 33vw" unoptimized />
                   <span className={"blog-image-credit [position:absolute] [z-index:1] [right:14px] [bottom:12px] [color:rgba(255,255,255,.8)] [font-size:10px]"}>{post.imageCredit}</span>
                   <span className={"blog-image-number [position:absolute] [z-index:1] [top:14px] [left:14px] [display:grid] [width:35px] [height:35px] [place-items:center] [border:1px_solid_rgba(255,255,255,.22)] [border-radius:11px] [color:white] [background:rgba(8,13,27,.52)] [backdrop-filter:blur(8px)] [font-size:12px] [font-weight:700]"}>0{index + 2}</span>
                 </Link>

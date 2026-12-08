@@ -6,19 +6,17 @@ import { Fragment } from "react";
 import { SiteFooter } from "@/src/components/footer";
 import { SiteHeader } from "@/src/components/header";
 import { BlogAdPlaceholder } from "@/src/components/blog-ad-placeholder";
-import { blogPosts, getBlogPost } from "@/src/utils/blog-posts";
+import { getPublishedBlogPost, getPublishedBlogPosts } from "@/src/utils/blog-catalog";
 
 const siteUrl = "https://ceojacklearninghub.com";
 
 type BlogArticleProps = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return blogPosts.map(({ slug }) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: BlogArticleProps): Promise<Metadata> {
   const { slug } = await params;
-  const post = getBlogPost(slug);
+  const post = await getPublishedBlogPost(slug);
   if (!post) return { title: "Article not found" };
 
   return {
@@ -51,8 +49,9 @@ function formatDate(date: string) {
 
 export default async function BlogArticlePage({ params }: BlogArticleProps) {
   const { slug } = await params;
-  const post = getBlogPost(slug);
+  const post = await getPublishedBlogPost(slug);
   if (!post) notFound();
+  const blogPosts = await getPublishedBlogPosts();
 
   const articleSchema = {
     "@context": "https://schema.org",
@@ -85,7 +84,6 @@ export default async function BlogArticlePage({ params }: BlogArticleProps) {
   };
 
   const relatedPosts = blogPosts.filter((item) => item.slug !== post.slug).slice(0, 2);
-  let paragraphCount = 1;
   const middleSectionIndex = Math.floor(post.sections.length / 2) - 1;
 
   return (
@@ -106,24 +104,25 @@ export default async function BlogArticlePage({ params }: BlogArticleProps) {
             <h1>{post.title}</h1>
             <p className={"article-deck [max-width:720px] [margin:0_auto] [color:#bdc6da] [font-size:18px] [line-height:1.7] max-[780px]:[font-size:17px] max-[780px]:[line-height:1.85]"}>{post.description}</p>
             <div className={"article-byline [display:flex] [align-items:center] [gap:11px] [margin-top:24px] [color:var(--blog-text)] [font-size:12px] [font-weight:700] [line-height:1.5] [&_small]:[color:var(--blog-muted)] [&_small]:[font-size:11px] [&_small]:[font-weight:500] [justify-content:center] [text-align:left] max-[780px]:[justify-content:flex-start]"}>
-              <Link href="/author/ceo-jack" className={"author-mark [display:grid] [width:39px] [height:39px] [flex:0_0_auto] [place-items:center] [border:1px_solid_rgba(129,154,255,.4)] [border-radius:13px] [color:#e2e8ff] [background:linear-gradient(145deg,_rgba(99,133,255,.28),_rgba(155,123,255,.2))] [font-size:12px] [&_img]:[width:100%] [&_img]:[height:100%] [&_img]:[border-radius:inherit] [&_img]:[object-fit:cover]"} aria-label="Read the CEO JACK author profile"><Image src="public/assets/images/logo1.webp" alt="" width={80} height={80} /></Link>
+              <Link href="/author/ceo-jack" className={"author-mark [display:grid] [width:39px] [height:39px] [flex:0_0_auto] [place-items:center] [border:1px_solid_rgba(129,154,255,.4)] [border-radius:13px] [color:#e2e8ff] [background:linear-gradient(145deg,_rgba(99,133,255,.28),_rgba(155,123,255,.2))] [font-size:12px] [&_img]:[width:100%] [&_img]:[height:100%] [&_img]:[border-radius:inherit] [&_img]:[object-fit:cover]"} aria-label="Read the CEO JACK author profile"><Image src="/assets/images/logo1.webp" alt="" width={80} height={80} /></Link>
               <span><Link href="/author/ceo-jack" className={"article-author-name [color:#dce4ff] [text-decoration:underline] [text-decoration-color:rgba(129,154,255,.65)] [text-underline-offset:3px] [&:hover]:[color:#fff] [&:hover]:[text-decoration-color:currentColor]"}>CEO JACK</Link><br /><small>Published <time dateTime={post.datePublished}>{formatDate(post.datePublished)}</time> <i aria-hidden="true">·</i> {post.readTime}</small></span>
             </div>
             <Link href="/author/ceo-jack" className={"blog-author-profile-link [display:inline-flex] [align-items:center] [gap:9px] [align-self:flex-start] [margin-top:12px] [padding:9px_13px] [border:1px_solid_rgba(129,154,255,.34)] [border-radius:10px] [color:#dce4ff] [background:rgba(99,133,255,.12)] [font-size:12px] [font-weight:800] [transition:border-color_.2s_ease,_background_.2s_ease,_transform_.2s_ease] [&_span]:[color:var(--blog-blue)] [&_span]:[transition:transform_.2s_ease] [&:hover]:[transform:translateY(-1px)] [&:hover]:[border-color:rgba(129,154,255,.65)] [&:hover]:[background:rgba(99,133,255,.2)] [&:hover]:[color:#fff] [&:hover_span]:[transform:translateX(3px)]"}>Meet the author <span aria-hidden="true">→</span></Link>
           </header>
           <figure className={"article-cover [position:relative] [max-width:1000px] [margin:0_auto] [overflow:hidden] [border:1px_solid_var(--blog-border)] [border-radius:20px] [background:var(--blog-surface)] [&_img]:[display:block] [&_img]:[width:100%] [&_img]:[height:auto] [&_img]:[max-height:580px] [&_img]:[object-fit:cover] [&_figcaption]:[padding:10px_15px] [&_figcaption]:[color:var(--blog-muted)] [&_figcaption]:[font-size:11px] [&_figcaption]:[text-align:right] [&_figcaption_a]:[color:var(--blog-blue)] max-[780px]:[border-radius:14px] max-[780px]:[&_img]:[min-height:230px] max-[780px]:[&_img]:[object-fit:cover]"}>
-            <Image src={post.image} alt={post.imageAlt} width={1400} height={850} sizes="(max-width: 900px) 100vw, 1000px" preload />
+            <Image src={post.image} alt={post.imageAlt} width={1400} height={850} sizes="(max-width: 900px) 100vw, 1000px" preload unoptimized />
             <figcaption>{post.imageCredit} · <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a></figcaption>
           </figure>
           <div className={"article-layout [display:grid] [grid-template-columns:minmax(0,_720px)_270px] [justify-content:center] [gap:54px] [padding-top:58px] max-[820px]:[grid-template-columns:minmax(0,_1fr)] max-[820px]:[gap:30px] max-[780px]:[padding-top:36px]"}>
             <article className={"article-body [min-width:0] [&_p]:[color:#c5cce0] [&_p]:[font-size:17px] [&_p]:[line-height:1.85] [&_li]:[color:#c5cce0] [&_li]:[font-size:17px] [&_li]:[line-height:1.85] max-[780px]:[&_p]:[font-size:16px] max-[780px]:[&_p]:[line-height:1.92] max-[780px]:[&_li]:[font-size:16px] max-[780px]:[&_li]:[line-height:1.92]"}>
               <p className={"article-intro [margin-bottom:38px] [color:var(--blog-text)] [font-size:20px] [line-height:1.75] max-[780px]:[font-size:18px] max-[780px]:[line-height:1.85]"}>{post.intro}</p>
-              {post.sections.map((section) => (
+              {post.sections.map((section, sectionIndex) => {
+                const paragraphOffset = 1 + post.sections.slice(0, sectionIndex).reduce((count, previous) => count + previous.paragraphs.length, 0);
+                return (
                 <section className={"article-section [margin-bottom:36px] [&_h2]:[margin:0_0_14px] [&_h2]:[font-size:clamp(24px,_3vw,_30px)] [&_h2]:[letter-spacing:-.02em] [&_h2]:[line-height:1.35] [&_p]:[margin:0_0_17px] [&_ul]:[display:grid] [&_ul]:[gap:10px] [&_ul]:[margin:3px_0_22px] [&_ul]:[padding-left:23px] [&_li::marker]:[color:var(--blog-blue)]"} key={section.heading}>
                   <h2>{section.heading}</h2>
-                  {section.paragraphs.map((paragraph) => {
-                    paragraphCount += 1;
-                    const isSecondParagraph = paragraphCount === 2;
+                  {section.paragraphs.map((paragraph, paragraphIndex) => {
+                    const isSecondParagraph = paragraphOffset + paragraphIndex === 1;
                     return (
                       <Fragment key={paragraph}>
                         <p>{paragraph}</p>
@@ -135,7 +134,8 @@ export default async function BlogArticlePage({ params }: BlogArticleProps) {
                   {section.takeaway ? <aside className={"article-takeaway [margin-top:24px] [padding:23px_24px] [border:1px_solid_rgba(129,154,255,.25)] [border-left:3px_solid_var(--blog-blue)] [border-radius:13px] [background:linear-gradient(120deg,_rgba(99,133,255,.12),_rgba(255,255,255,.025))] [&_>_span]:[color:var(--blog-blue)] [&_>_span]:[font-size:10px] [&_>_span]:[font-weight:800] [&_>_span]:[letter-spacing:1.4px] [&_p]:[margin:9px_0_0] [&_p]:[color:#e2e7f7] [&_p]:[font-size:16px] [&_p]:[line-height:1.7]"}><span>TAKE THIS WITH YOU</span><p>{section.takeaway}</p></aside> : null}
                   {post.sections.length > 2 && post.sections.indexOf(section) === middleSectionIndex ? <BlogAdPlaceholder placement="article" /> : null}
                 </section>
-              ))}
+                );
+              })}
               <div className={"article-end [display:flex] [flex-wrap:wrap] [justify-content:space-between] [gap:15px] [padding-top:22px] [border-top:1px_solid_var(--blog-border)] [&_>_span]:[color:var(--blog-muted)] [&_>_span]:[font-size:10px] [&_>_span]:[font-weight:800] [&_>_span]:[letter-spacing:1.5px] [&_>_a]:[color:var(--blog-blue)] [&_>_a]:[font-size:13px] [&_>_a]:[font-weight:800]"}><span>LEARN · CREATE · DEVELOP</span><Link href="/blog">More practical guides <span aria-hidden="true">→</span></Link></div>
             </article>
             <aside className={"article-sidebar [display:grid] [align-content:start] [gap:16px] max-[820px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[780px]:[grid-template-columns:1fr]"} aria-label="About the author">

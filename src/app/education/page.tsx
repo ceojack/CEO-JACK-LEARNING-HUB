@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { SiteFooter } from "@/src/components/footer";
 import { SiteLogoMark } from "@/src/components/site-logo-mark";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AcademicLevel,
   classes,
@@ -13,12 +13,33 @@ import {
   secondarySubjects,
 } from "@/src/utils/education-data";
 
+type EducationProgress = { classId: string; subjectId: string; activityId: string; completedAt: string };
+const educationSubjectKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 export default function EducationPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [level, setLevel] = useState<AcademicLevel>("primary");
   const [selectedClass, setSelectedClass] = useState("P1");
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState("");
+  const [educationProgress, setEducationProgress] = useState<EducationProgress[]>([]);
+  const [progressLoading, setProgressLoading] = useState(true);
+  const [progressError, setProgressError] = useState("");
+
+  const loadEducationProgress = useCallback(async () => {
+    setProgressLoading(true);
+    setProgressError("");
+    try {
+      const response = await fetch("/api/education/progress", { cache: "no-store" });
+      if (!response.ok) throw new Error(response.status === 401 ? "Sign in to save your learning progress." : "Failed to load, tap to retry.");
+      const body = await response.json() as { progress?: EducationProgress[] };
+      setEducationProgress(Array.isArray(body.progress) ? body.progress : []);
+    } catch (error) {
+      setProgressError(error instanceof Error ? error.message : "Failed to load, tap to retry.");
+    } finally {
+      setProgressLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -45,6 +66,20 @@ export default function EducationPage() {
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadEducationProgress(); }, 0);
+    const refreshOnFocus = () => {
+      if (document.visibilityState === "visible") void loadEducationProgress();
+    };
+    window.addEventListener("focus", refreshOnFocus);
+    document.addEventListener("visibilitychange", refreshOnFocus);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", refreshOnFocus);
+      document.removeEventListener("visibilitychange", refreshOnFocus);
+    };
+  }, [loadEducationProgress]);
+
   const subjects = useMemo(() => {
     const source = level === "primary" ? primarySubjects : secondarySubjects;
     const term = query.trim().toLowerCase();
@@ -56,6 +91,11 @@ export default function EducationPage() {
   }, [level, query]);
 
   const learningTasks = useMemo(() => getClassLearningTasks(selectedClass), [selectedClass]);
+  const allSubjects = level === "primary" ? primarySubjects : secondarySubjects;
+  const totalPathwaySteps = allSubjects.length * 3;
+  const validSubjectKeys = new Set(allSubjects.map((subject) => educationSubjectKey(subject.name)));
+  const completedPathwaySteps = educationProgress.filter((item) => item.classId === selectedClass && validSubjectKeys.has(item.subjectId)).length;
+  const progressPercent = totalPathwaySteps ? Math.round((completedPathwaySteps / totalPathwaySteps) * 100) : 0;
 
   function selectClass(className: string) {
     setSelectedClass(className);
@@ -140,6 +180,15 @@ export default function EducationPage() {
               <article><span className={"hub-journey-number [display:grid] [width:27px] [height:27px] [flex:0_0_27px] [place-items:center] [border-radius:8px] [background:rgba(155,123,255,.16)] [color:#c7b8ff] [font-size:8px] [font-weight:800]"}>02</span><div><strong>Pick a guided task</strong><p>Start with a short activity made for your level.</p></div></article>
               <article><span className={"hub-journey-number [display:grid] [width:27px] [height:27px] [flex:0_0_27px] [place-items:center] [border-radius:8px] [background:rgba(155,123,255,.16)] [color:#c7b8ff] [font-size:8px] [font-weight:800]"}>03</span><div><strong>Practice a subject</strong><p>Build confidence with clear, step-by-step help.</p></div></article>
             </div>
+          </section>
+
+          <section className="mt-5 rounded-2xl border border-white/10 bg-[#111a2d] p-5 sm:p-6" aria-label="Your learning progress">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><span className="text-[10px] font-bold uppercase tracking-[.16em] text-violet-300">{getClassLabel(selectedClass)} progress</span><h2 className="mt-1 text-base font-semibold text-white">Your learning journey</h2><p className="mt-1 text-xs text-slate-400">Complete Learn, Practise, and Apply steps in any subject.</p></div>
+              <span className="text-sm font-bold text-white">{progressLoading ? "Loading…" : `${completedPathwaySteps} / ${totalPathwaySteps} steps`}</span>
+            </div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-violet-400 transition-all" style={{ width: `${progressPercent}%` }} /></div>
+            {progressError && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-rose-300"><span role="alert">{progressError}</span><button type="button" className="font-bold underline underline-offset-2" onClick={() => void loadEducationProgress()}>Tap to retry</button></div>}
           </section>
 
           <section className={"section [margin-top:38px] max-[600px]:[margin-top:31px]"} id="classSection">

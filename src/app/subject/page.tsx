@@ -1,73 +1,157 @@
 "use client";
 
 import Link from "next/link";
-import { SiteLogoMark } from "@/src/components/site-logo-mark";
-import { SiteFooter } from "@/src/components/footer";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import { getClassLabel } from "@/src/utils/education-data";
+import { SiteFooter } from "@/src/components/footer";
+import { getClassLabel, getSubjectLearningPlan, primarySubjects, secondarySubjects } from "@/src/utils/education-data";
+
+type ActivityProgress = { classId: string; subjectId: string; activityId: string; completedAt: string };
+const subjectKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 function SubjectContent() {
   const params = useSearchParams();
-  const name = params.get("name") || "Mathematics";
-  const className = params.get("class") || "P1";
-  const level = params.get("level") || (className.startsWith("S") ? "secondary" : "primary");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const rawClass = params.get("class") || "P1";
+  const className = /^[PS][1-6]$/.test(rawClass) || rawClass === "P7" || ["baby-class", "middle-class", "top-class"].includes(rawClass) ? rawClass : "P1";
+  const level = params.get("level") === "secondary" || className.startsWith("S") ? "secondary" : "primary";
+  const subjects = level === "secondary" ? secondarySubjects : primarySubjects;
+  const requestedName = params.get("name") || "Mathematics";
+  const subject = subjects.find((item) => item.name.toLowerCase() === requestedName.toLowerCase()) ?? subjects[0];
+  const plan = useMemo(() => getSubjectLearningPlan(subject.name, className), [subject.name, className]);
+  const [progress, setProgress] = useState<ActivityProgress[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const currentSubjectKey = subjectKey(subject.name);
+  const completed = new Set(progress.filter((item) => item.classId === className && item.subjectId === currentSubjectKey).map((item) => item.activityId));
+
+  const loadProgress = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/education/progress", { cache: "no-store" });
+      if (!response.ok) throw new Error(response.status === 401 ? "Sign in to save and view your learning progress." : "Failed to load your progress. Tap to retry.");
+      const body = await response.json() as { progress?: ActivityProgress[] };
+      setProgress(Array.isArray(body.progress) ? body.progress : []);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Failed to load your progress. Tap to retry.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadProgress(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadProgress]);
+
+  async function toggleComplete(activityId: string) {
+    setSaving(activityId);
+    setError("");
+    try {
+      const isComplete = completed.has(activityId);
+      const response = await fetch("/api/education/progress", {
+        method: isComplete ? "DELETE" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ classId: className, subjectId: currentSubjectKey, activityId }),
+      });
+      const body = await response.json() as { error?: string; completedAt?: string };
+      if (!response.ok) throw new Error(body.error || "Your progress could not be saved. Please try again.");
+      if (isComplete) setProgress((items) => items.filter((item) => !(item.classId === className && item.subjectId === currentSubjectKey && item.activityId === activityId)));
+      else setProgress((items) => [...items.filter((item) => !(item.classId === className && item.subjectId === currentSubjectKey && item.activityId === activityId)), { classId: className, subjectId: currentSubjectKey, activityId, completedAt: body.completedAt || new Date().toISOString() }]);
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Your progress could not be saved. Please try again.");
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  const isSpecialLesson = subject.name === "Mathematics" && className === "P7";
+  const completionPercent = Math.round((completed.size / plan.length) * 100);
 
   return (
-    <>
-      {sidebarOpen ? <div className={"sidebar-overlay show max-[850px]:[position:fixed] max-[850px]:[inset:0] max-[850px]:[background:rgba(0,0,0,0.35)] max-[850px]:[z-index:900] max-[850px]:[display:block] [transform:translateY(0)] [opacity:1]"} onClick={() => setSidebarOpen(false)} /> : null}
-      <aside className={(`sidebar [position:fixed] [left:0] [top:0] [width:260px] [height:100vh] [background:var(--sidebar)] [color:white] [padding:24px_16px] [display:flex] [flex-direction:column] [z-index:1000] max-[850px]:[transform:translateX(-100%)] max-[850px]:[transition:transform_0.25s_ease]${sidebarOpen ? "open max-[850px]:[transform:translateX(0)]" : ""}`)}>
-        <div className={"brand [display:flex] [align-items:center] [gap:12px] [padding:0_10px_28px]"}>
-          <SiteLogoMark className={"brand-logo [width:42px] [height:42px] [object-fit:cover] [display:grid] [place-items:center] [background:linear-gradient(_135deg,_#6385ff,_#2e6b65_)] [border-radius:12px] [font-family:\"Space_Grotesk\",_sans-serif] [font-weight:700]"} width={84} height={84} alt="CEO JACK Learning Hub logo" />
-          <div className={"brand-text [&_h2]:[font-family:\"Space_Grotesk\",_sans-serif] [&_h2]:[font-size:15px] [&_span]:[display:block] [&_span]:[color:#8894aa] [&_span]:[font-size:9px] [&_span]:[letter-spacing:1.4px] [&_span]:[margin-top:3px]"}>
-            <h2>CEO JACK</h2>
-            <span>LEARNING HUB</span>
-          </div>
-        </div>
-        <nav className={"sidebar-nav [flex:1] [overflow-y:auto]"}>
-          <div className={"nav-section [margin-bottom:28px]"}>
-            <span className={"nav-label [display:block] [padding:0_12px] [margin-bottom:10px] [color:#68758d] [font-size:10px] [font-weight:700] [letter-spacing:1.4px]"}>MAIN</span>
-            <Link href="/dashboard" className={"nav-item [display:flex] [align-items:center] [gap:12px] [padding:11px_12px] [margin-bottom:4px] [color:#aeb8ca] [border-radius:10px] [font-size:14px] [transition:0.2s_ease] [&:hover]:[background:var(--sidebar-soft)] [&:hover]:[color:white]"}><span className={"nav-icon [width:22px] [text-align:center] [font-size:16px]"}>⌂</span><span>Dashboard</span></Link>
-            <Link href="/education" className={"nav-item active [display:flex] [align-items:center] [gap:12px] [padding:11px_12px] [margin-bottom:4px] [color:white] [border-radius:10px] [font-size:14px] [transition:0.2s_ease] [&:hover]:[background:var(--sidebar-soft)] [&:hover]:[color:white] [background:rgba(101,_88,_223,_0.18)]"}><span className={"nav-icon [width:22px] [text-align:center] [font-size:16px]"}>🎓</span><span>Education Hub</span></Link>
-            <Link href="/digital-skills" className={"nav-item [display:flex] [align-items:center] [gap:12px] [padding:11px_12px] [margin-bottom:4px] [color:#aeb8ca] [border-radius:10px] [font-size:14px] [transition:0.2s_ease] [&:hover]:[background:var(--sidebar-soft)] [&:hover]:[color:white]"}><span className={"nav-icon [width:22px] [text-align:center] [font-size:16px]"}>💻</span><span>Digital Skills</span></Link>
-            <Link href="/entrepreneurship" className={"nav-item [display:flex] [align-items:center] [gap:12px] [padding:11px_12px] [margin-bottom:4px] [color:#aeb8ca] [border-radius:10px] [font-size:14px] [transition:0.2s_ease] [&:hover]:[background:var(--sidebar-soft)] [&:hover]:[color:white]"}><span className={"nav-icon [width:22px] [text-align:center] [font-size:16px]"}>🚀</span><span>Entrepreneurship</span></Link>
-            <Link href="/ai" className={"nav-item [display:flex] [align-items:center] [gap:12px] [padding:11px_12px] [margin-bottom:4px] [color:#aeb8ca] [border-radius:10px] [font-size:14px] [transition:0.2s_ease] [&:hover]:[background:var(--sidebar-soft)] [&:hover]:[color:white]"}><span className={"nav-icon [width:22px] [text-align:center] [font-size:16px]"}>✦</span><span>CEO JACK AI</span></Link>
-          </div>
+    <div className="min-h-screen bg-[#080e1e] text-slate-100">
+      {menuOpen && <button className="fixed inset-0 z-40 bg-slate-950/70 md:hidden" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}
+      <aside className={`fixed inset-y-0 left-0 z-50 flex w-[270px] flex-col border-r border-white/10 bg-[#0b1224] p-5 transition-transform md:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <Link href="/" className="flex items-center gap-3 rounded-xl p-2 text-white" onClick={() => setMenuOpen(false)}>
+          <span className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 font-bold">CJ</span>
+          <span><strong className="block text-sm">CEO JACK</strong><small className="tracking-[.16em] text-slate-400">LEARNING HUB</small></span>
+        </Link>
+        <p className="mb-2 mt-10 px-3 text-[10px] font-bold tracking-[.18em] text-slate-500">LEARNING SPACE</p>
+        <nav className="grid gap-1 text-sm">
+          <Link className="rounded-lg px-3 py-3 text-slate-300 hover:bg-white/5" href="/dashboard">⌂　 Dashboard</Link>
+          <Link className="rounded-lg bg-violet-400/10 px-3 py-3 font-semibold text-violet-200" href={`/education?level=${level}&class=${className}`}>▤　 Education Hub</Link>
+          <Link className="rounded-lg px-3 py-3 text-slate-300 hover:bg-white/5" href="/digital-skills">⌘　 Digital Skills</Link>
+          <Link className="rounded-lg px-3 py-3 text-slate-300 hover:bg-white/5" href="/entrepreneurship">◈　 Entrepreneurship</Link>
+          <Link className="rounded-lg px-3 py-3 text-slate-300 hover:bg-white/5" href="/ai">✦　 CEO JACK AI</Link>
         </nav>
+        <div className="mt-auto rounded-xl border border-white/10 bg-white/[.03] p-4 text-sm">
+          <p className="font-semibold">Need a hand?</p><p className="mt-1 text-xs leading-5 text-slate-400">Ask your learning companion to explain this topic step by step.</p>
+          <Link className="mt-3 inline-block font-semibold text-violet-300" href="/ai">Open CEO JACK AI →</Link>
+        </div>
       </aside>
-      <main className={"main-content [margin-left:260px] [min-height:100vh] max-[850px]:[margin-left:0]"}>
-        <header className={"topbar [height:72px] [background:rgba(255,255,255,0.94)] [border-bottom:1px_solid_var(--border)] [display:flex] [align-items:center] [justify-content:space-between] [padding:0_32px] [position:sticky] [top:0] [z-index:100] max-[850px]:[padding:0_18px] max-[850px]:[gap:15px] max-[650px]:[height:64px]"}>
-          <button className={"menu-btn [display:none] [background:transparent] [font-size:22px] [color:var(--text)] max-[850px]:[display:block]"} type="button" onClick={() => setSidebarOpen(true)}>☰</button>
-          <div className={"topbar-left [display:flex] [align-items:center] max-[850px]:[flex:1]"}>
-            <Link href={`/education?level=${encodeURIComponent(level)}&class=${encodeURIComponent(className)}`} className={"back-btn [background:transparent] [color:var(--muted)] [font-size:13px] [transition:0.2s] [&:hover]:[color:var(--primary)] max-[650px]:[font-size:11px]"}>← Back to {getClassLabel(className)} subjects</Link>
+      <div className="min-h-screen md:pl-[270px]">
+        <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between border-b border-white/10 bg-[#080e1e]/90 px-4 backdrop-blur-xl sm:px-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <button type="button" className="rounded-lg p-2 text-xl md:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}>☰</button>
+            <span className="hidden text-xs text-slate-500 sm:block">Learning Space /</span><span className="truncate text-sm font-semibold">{subject.name}</span>
           </div>
+          <Link href="/education" className="shrink-0 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/5">Back to subjects</Link>
         </header>
-        <section className={"subject-hero [display:flex] [justify-content:space-between] [gap:30px] [padding:32px] [background:radial-gradient(_circle_at_90%_20%,_rgba(101,88,223,0.18),_transparent_30%_),_linear-gradient(_135deg,_#171f38,_#222e4d_)] [color:white] [border-radius:22px] [box-shadow:var(--shadow)] max-[1050px]:[flex-direction:column] max-[650px]:[padding:23px] max-[650px]:[border-radius:18px]"}>
-          <div className={"hero-text [&_h1]:[font-family:\"Space_Grotesk\",_sans-serif] [&_h1]:[font-size:34px] [&_h1]:[line-height:1.15] [&_h1]:[margin-bottom:9px] [&_p]:[max-width:600px] [&_p]:[color:#b8c2d4] [&_p]:[font-size:14px] [&_p]:[line-height:1.7] max-[650px]:[&_h1]:[font-size:27px] max-[650px]:[&_p]:[font-size:12px]"}>
-            <span className={"class-badge [display:inline-block] [padding:5px_10px] [background:rgba(255,255,255,0.1)] [border:1px_solid_rgba(255,255,255,0.1)] [border-radius:20px] [font-size:11px] [font-weight:700] [margin-bottom:9px]"}>{getClassLabel(className)} · SUBJECT</span>
-            <h1>{name}</h1>
-            <p>Start with the foundations, then practise and ask CEO JACK AI when you get stuck.</p>
-            <div className={"hero-actions [display:flex] [flex-wrap:wrap] [gap:10px] [margin-top:22px] max-[650px]:[flex-direction:column]"}>
-              {name === "Mathematics" && className === "P7" ? (
-                <Link href="/lesson" className={"primary-btn [padding:11px_16px] [border-radius:10px] [font-size:13px] [font-weight:700] [transition:0.2s] [background:white] [color:var(--primary-dark)] [&:hover]:[transform:translateY(-1px)] max-[650px]:[width:100%]"}>Start the equivalent fractions lesson →</Link>
-              ) : null}
-              <Link href={`/ai?prompt=${encodeURIComponent(`Help me learn ${name} for ${getClassLabel(className)}.`)}`} className={(name === "Mathematics" && className === "P7" ? "secondary-btn [padding:11px_16px] [border-radius:10px] [font-size:13px] [font-weight:700] [transition:0.2s] [background:rgba(255,255,255,0.08)] [color:white] [border:1px_solid_rgba(255,255,255,0.12)] [&:hover]:[background:rgba(255,255,255,0.13)] max-[650px]:[width:100%]" : "primary-btn [padding:11px_16px] [border-radius:10px] [font-size:13px] [font-weight:700] [transition:0.2s] [background:white] [color:var(--primary-dark)] [&:hover]:[transform:translateY(-1px)] max-[650px]:[width:100%]")}>
-                Ask CEO JACK AI →
-              </Link>
+
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-7 sm:py-9">
+          <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#192847] via-[#18243f] to-[#282052] p-6 shadow-2xl shadow-black/20 sm:p-9">
+            <div className="absolute -right-10 -top-20 size-64 rounded-full bg-violet-500/10 blur-3xl" aria-hidden="true" />
+            <div className="relative max-w-2xl">
+              <span className="inline-flex rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-violet-200">{getClassLabel(className)} · SUBJECT PATHWAY</span>
+              <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{subject.name}</h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">{subject.description} Work through a short lesson, guided practice, and a real-world activity at your own pace.</p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link href={`/ai?mode=education&prompt=${encodeURIComponent(plan[0].prompt)}`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-bold text-slate-900 hover:bg-violet-100">Start learning with AI <span className="ml-2">→</span></Link>
+                {isSpecialLesson && <Link href="/lesson" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-white hover:bg-white/10">Open P7 Fractions lesson</Link>}
+              </div>
             </div>
-          </div>
-        </section>
-      </main>
-      <SiteFooter />
-    </>
+          </section>
+
+          <section className="mt-6 rounded-2xl border border-white/10 bg-[#111a2d] p-5 sm:p-6" aria-label="Subject progress">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><p className="text-xs font-bold uppercase tracking-[.14em] text-violet-300">Your progress</p><p className="mt-1 text-sm text-slate-300">{completed.size} of {plan.length} pathway steps complete</p></div>
+              <span className="text-xl font-bold">{completionPercent}%</span>
+            </div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-violet-400 transition-all" style={{ width: `${completionPercent}%` }} /></div>
+            {loading && <p className="mt-3 text-xs text-slate-400" role="status">Loading your progress…</p>}
+            {error && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-rose-300"><span role="alert">{error}</span><button type="button" onClick={() => void loadProgress()} className="font-bold underline underline-offset-2">Tap to retry</button></div>}
+          </section>
+
+          <section className="mt-9" aria-labelledby="pathway-heading">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[11px] font-bold uppercase tracking-[.18em] text-violet-300">A simple learning path</p><h2 id="pathway-heading" className="mt-2 text-2xl font-bold">Learn · Practise · Apply</h2></div><p className="text-xs text-slate-400">Take a break whenever you need one.</p></div>
+            <div className="grid gap-4 lg:grid-cols-3">
+              {plan.map((step, index) => {
+                const isDone = completed.has(step.id);
+                const href = isSpecialLesson && step.id === "practice" ? "/lesson" : `/ai?mode=education&prompt=${encodeURIComponent(step.prompt)}`;
+                return <article key={step.id} className="flex min-w-0 flex-col rounded-2xl border border-white/10 bg-[#111a2d] p-5 shadow-lg shadow-black/10 sm:p-6">
+                  <div className="flex items-center justify-between gap-3"><span className="grid size-10 place-items-center rounded-xl bg-violet-400/10 font-bold text-violet-200">0{index + 1}</span><span className="rounded-full bg-white/5 px-3 py-1 text-[11px] text-slate-400">{step.minutes} min</span></div>
+                  <h3 className="mt-5 text-lg font-bold">{step.title}</h3><p className="mt-2 text-sm leading-6 text-slate-400">{step.focus.charAt(0).toUpperCase() + step.focus.slice(1)} — in a way that makes sense for {getClassLabel(className)}.</p>
+                  <div className="mt-5 flex flex-wrap gap-2 text-[11px] text-slate-400"><span className="rounded-md border border-white/10 px-2 py-1">Short, guided steps</span><span className="rounded-md border border-white/10 px-2 py-1">Learn at your pace</span></div>
+                  <div className="mt-auto grid gap-2 pt-6">
+                    <Link href={href} className="flex min-h-11 items-center justify-center rounded-xl bg-violet-500 px-4 py-3 text-sm font-bold text-white hover:bg-violet-400">{isSpecialLesson && step.id === "practice" ? "Start fractions lesson" : `Start ${step.id}`} →</Link>
+                    <button type="button" disabled={saving === step.id || loading} onClick={() => void toggleComplete(step.id)} className={`min-h-10 rounded-xl border px-4 py-2 text-xs font-semibold transition disabled:cursor-wait disabled:opacity-60 ${isDone ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200" : "border-white/10 text-slate-300 hover:bg-white/5"}`}>
+                      {saving === step.id ? "Saving…" : isDone ? "✓ Completed · Mark incomplete" : "Mark as complete"}
+                    </button>
+                  </div>
+                </article>;
+              })}
+            </div>
+          </section>
+          <p className="mt-8 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-5 text-slate-400">Learning activities are guided practice. If an explanation feels too easy or too difficult, ask CEO JACK AI to adjust it to your level.</p>
+        </main>
+        <SiteFooter />
+      </div>
+    </div>
   );
 }
 
 export default function SubjectPage() {
-  return (
-    <Suspense fallback={<p>Loading subject…</p>}>
-      <SubjectContent />
-    </Suspense>
-  );
+  return <Suspense fallback={<main className="grid min-h-screen place-items-center bg-[#080e1e] text-slate-300">Loading your subject…</main>}><SubjectContent /></Suspense>;
 }
