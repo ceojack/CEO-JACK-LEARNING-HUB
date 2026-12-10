@@ -1,2 +1,2 @@
-# Replace pub-XXXXXXXXXXXXXX with your real AdSense Publisher ID after approval.
-google.com, pub-XXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
+# Replace pub-3891995236976645 with your real AdSense Publisher ID after approval.
+google.com, pub-3891995236976645, f08c47fec0942fa0

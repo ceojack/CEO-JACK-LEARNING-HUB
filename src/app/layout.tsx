@@ -48,34 +48,34 @@ export const metadata: Metadata = {
   },
 
   openGraph: {
-    title:
-      "CEO JACK LEARNING HUB | Learn. Create. Develop.",
+    title: "CEO JACK Learning Hub",
     description:
-      "Discover three learning experiences under one platform: Education, Digital Skills and Entrepreneurship. Access learning resources, develop technology skills and explore business opportunities.",
+      "Learn, create, and develop with education, digital skills, entrepreneurship, and practical learning resources.",
 
-    url: "https://ceojacklearninghub.com",
+    url: "https://ceojacklearninghub.com/",
     siteName: "CEO JACK LEARNING HUB",
     locale: "en_UG",
     type: "website",
 
     images: [
       {
-        url: "/assets/images/banner.jpeg",
-        width: 1774,
-        height: 887,
+        url: "https://ceojacklearninghub.com/assets/images/banner.jpeg",
+        secureUrl: "https://ceojacklearninghub.com/assets/images/banner.jpeg",
+        width: 1200,
+        height: 630,
         type: "image/jpeg",
-        alt: "CEO JACK LEARNING HUB - Education, Digital Skills and Entrepreneurship",
+        alt: "CEO JACK LEARNING HUB",
       },
     ],
   },
 
   twitter: {
     card: "summary_large_image",
-    title: "CEO JACK LEARNING HUB | Learn. Create. Develop.",
+    title: "CEO JACK Learning Hub",
     description:
       "Education, digital skills and entrepreneurship resources. Learn new skills, explore technology and develop your entrepreneurial potential.",
 
-    images: ["/assets/images/banner.jpeg"],
+    images: ["https://ceojacklearninghub.com/assets/images/banner.jpeg"],
   },
 
   robots: {
