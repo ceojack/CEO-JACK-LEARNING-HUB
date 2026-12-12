@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { SiteFooter } from "@/src/components/footer";
 import { SiteHeader } from "@/src/components/header";
 import { SiteLogoMark } from "@/src/components/site-logo-mark";
@@ -38,31 +39,16 @@ export default function AboutPage() {
                 </Link>
               </div>
             </div>
-            <div className={"about-visual reveal reveal-delay [position:relative] [min-height:470px] [display:grid] [place-items:center] max-[1000px]:[min-height:430px] max-[780px]:[min-height:390px] max-[560px]:[min-height:420px] [opacity:0] [transform:translateY(22px)] [transition:opacity_0.7s_ease,_transform_0.7s_ease] [transition-delay:0.08s]"}>
-              <div className={"visual-card [width:min(100%,_560px)] [padding:20px] [position:relative] [overflow:hidden] [border:1px_solid_rgba(255,_255,_255,_0.1)] [border-radius:28px] [background:linear-gradient(_145deg,_rgba(24,_35,_63,_0.96),_rgba(12,_19,_37,_0.97)_)] [box-shadow:var(--shadow)] [&::after]:[content:\"\"] [&::after]:[position:absolute] [&::after]:[width:250px] [&::after]:[height:250px] [&::after]:[top:80px] [&::after]:[left:50%] [&::after]:[transform:translateX(-50%)] [&::after]:[border-radius:50%] [&::after]:[background:rgba(99,_133,_255,_0.12)] [&::after]:[filter:blur(55px)] [&::after]:[pointer-events:none] max-[560px]:[padding:14px]"}>
-                <div className={"visual-top [min-height:35px] [display:flex] [align-items:center] [justify-content:space-between] [color:#718099] [font-size:9px] [letter-spacing:0.13em]"}>
-                  <span>CEO JACK LEARNING HUB</span>
-                  <span className={"status [display:flex] [align-items:center] [gap:6px] [&_b]:[width:5px] [&_b]:[height:5px] [&_b]:[border-radius:50%] [&_b]:[background:var(--green)] [&_b]:[box-shadow:0_0_12px_var(--green)]"}>
-                    <b />
-                    Connected
-                  </span>
-                </div>
-                <div className={"visual-center [height:320px] [position:relative] [display:grid] [place-items:center] max-[780px]:[height:280px] max-[560px]:[height:275px]"}>
-                  <div className={"center-ring ring-one [position:absolute] [border:1px_solid_rgba(99,_133,_255,_0.23)] [border-radius:50%] [width:250px] [height:250px] animate-spin-slow max-[780px]:[width:205px] max-[780px]:[height:205px]"} />
-                  <div className={"center-ring ring-two [position:absolute] [border:1px_solid_rgba(99,_133,_255,_0.23)] [border-radius:50%] [width:355px] [height:180px] [transform:rotate(-28deg)] [border-color:rgba(155,_123,_255,_0.2)] animate-spin2 max-[780px]:[width:290px] max-[780px]:[height:150px]"} />
-                  <div className={"center-core [width:150px] [height:150px] [position:relative] [z-index:2] [display:flex] [flex-direction:column] [align-items:center] [justify-content:center] [border-radius:50%] [background:radial-gradient(_circle_at_45%_35%,_rgba(141,_131,_255,_0.28),_rgba(10,_17,_34,_0.98)_68%_)] [border:1px_solid_rgba(99,_133,_255,_0.4)] [box-shadow:0_0_55px_rgba(99,_133,_255,_0.22)] [&_strong]:[font-family:\"Space_Grotesk\",_sans-serif] [&_strong]:[font-size:35px] [&_strong]:[letter-spacing:-0.06em]  [&_strong]:[color:#c4b5fd] [&_small]:[margin-top:3px] [&_small]:[color:#77859d] [&_small]:[font-size:7px] [&_small]:[letter-spacing:0.2em] max-[780px]:[width:130px] max-[780px]:[height:130px]"}>
-                    <SiteLogoMark className={"about-center-logo [width:72px] [height:72px] [margin-bottom:4px] [border-radius:12px] [object-fit:cover]"} width={140} height={140} alt="CEO JACK Learning Hub logo" />
-                    <small>LEARN</small>
-                    <small>CREATE</small>
-                    <small>DEVELOP</small>
-                  </div>
-                </div>
-                <div className={"visual-labels [display:grid] [grid-template-columns:repeat(3,_1fr)] [gap:8px] [&_span]:[padding:10px] [&_span]:[text-align:center] [&_span]:[border:1px_solid_var(--line)] [&_span]:[border-radius:10px] [&_span]:[color:#8996aa] [&_span]:[background:rgba(255,_255,_255,_0.025)] [&_span]:[font-size:9px] [&_span]:[font-weight:700] max-[560px]:[grid-template-columns:1fr] max-[560px]:[&_span]:[padding:8px]"}>
-                  <span>Education</span>
-                  <span>Digital Skills</span>
-                  <span>Entrepreneurship</span>
-                </div>
-              </div>
+            <div className={"about-visual reveal reveal-delay [position:relative] [width:100%] [display:flex] [align-items:center] [justify-content:center] [opacity:0] [transform:translateY(22px)] [transition:opacity_0.7s_ease,_transform_0.7s_ease] [transition-delay:0.08s]"}>
+              <Image
+                src="/assets/images/banner.jpeg"
+                alt="CEO JACK Learning Hub — Learn, Create, Develop"
+                width={1200}
+                height={630}
+                sizes="(max-width: 1000px) 100vw, 50vw"
+                priority
+                className="h-auto w-full max-w-[620px] rounded-[28px] border border-white/10 object-contain shadow-2xl shadow-black/30"
+              />
             </div>
           </div>
         </section>

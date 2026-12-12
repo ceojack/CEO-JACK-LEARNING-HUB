@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { LiveClock } from "@/src/components/live-clock";
+import { ThemeControl } from "@/src/components/theme-control";
 
 const navGroups = [
   { title: "WORKSPACE", items: [
@@ -39,6 +40,7 @@ export function AdminShell({ children, adminName, adminEmail }: { children: Reac
           })}
         </nav>)}
         <div className="mt-auto grid gap-2 border-t border-white/[.07] pt-4">
+          <ThemeControl compact />
           <Link href="/" className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-xs font-medium text-slate-400 hover:bg-white/[.04] hover:text-white"><span className="w-5 text-center">↗</span>Back to Site</Link>
           <form action="/auth/signout" method="post"><button className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-xs font-medium text-slate-400 hover:bg-rose-400/10 hover:text-rose-200" type="submit"><span className="w-5 text-center">⇥</span>Logout</button></form>
         </div>

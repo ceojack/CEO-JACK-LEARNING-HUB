@@ -112,8 +112,22 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className={"hero section [min-height:calc(100vh_-_76px)] [display:flex] [align-items:center] [padding-top:80px] [&_h1]:[font-family:\"Space_Grotesk\",_sans-serif] [&_h1]:[font-size:clamp(58px,_7.2vw,_96px)] [&_h1]:[line-height:.91] [&_h1]:[letter-spacing:-.065em] [&_h1]:[margin-bottom:27px] max-[780px]:[padding-top:65px] max-[780px]:[&_h1]:[font-size:clamp(55px,_16vw,_82px)] max-[768px]:[min-height:0] max-[768px]:[padding:50px_0_64px] max-[768px]:[&_h1]:[font-size:clamp(48px,_12vw,_76px)] max-[768px]:[&_h1]:[overflow-wrap:anywhere] max-[320px]:[padding:40px_0_52px] max-[320px]:[&_h1]:[font-size:48px] max-[320px]:[&_h1]:[letter-spacing:-.07em] [padding:105px_0] max-[780px]:[padding:78px_0]"} id="home">
-          <div className={"container hero-grid [width:min(calc(100%_-_40px),_var(--container))] [margin-inline:auto] max-[780px]:[width:min(_calc(100%_-_28px),_var(--container)_)] max-[1024px]:[min-width:0] max-[768px]:[width:min(calc(100%_-_32px),_var(--container))] max-[320px]:[width:calc(100%_-_24px)] [display:grid] [grid-template-columns:.92fr_1.08fr] [align-items:center] [gap:70px] max-[1000px]:[grid-template-columns:1fr] max-[1000px]:[gap:55px] max-[1024px]:[grid-template-columns:minmax(0,_1fr)] max-[1024px]:[gap:48px] max-[1024px]:[&_>_*]:[min-width:0] max-[768px]:[gap:38px]"}>
+        <section className={"hero section relative isolate overflow-hidden [min-height:calc(100vh_-_76px)] [display:flex] [align-items:center] [padding-top:80px] [&_h1]:[font-family:\"Space_Grotesk\",_sans-serif] [&_h1]:[font-size:clamp(58px,_7.2vw,_96px)] [&_h1]:[line-height:.91] [&_h1]:[letter-spacing:-.065em] [&_h1]:[margin-bottom:27px] max-[780px]:[padding-top:65px] max-[780px]:[&_h1]:[font-size:clamp(55px,_16vw,_82px)] max-[768px]:[min-height:0] max-[768px]:[padding:50px_0_64px] max-[768px]:[&_h1]:[font-size:clamp(48px,_12vw,_76px)] max-[768px]:[&_h1]:[overflow-wrap:anywhere] max-[320px]:[padding:40px_0_52px] max-[320px]:[&_h1]:[font-size:48px] max-[320px]:[&_h1]:[letter-spacing:-.07em] [padding:105px_0] max-[780px]:[padding:78px_0]"} id="home">
+          {/* The custom hero banner stays visible behind a contrast gradient. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+            <Image
+              src="/assets/images/hero-banner.png"
+              alt=""
+              fill
+              sizes="100vw"
+              preload
+              className="object-cover object-center max-[768px]:object-[58%_center]"
+            />
+            <div className="absolute inset-0 bg-[#080d1b]/20" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#080d1b]/75 via-[#080d1b]/45 to-[#080d1b]/20" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#080d1b]/10 via-transparent to-[#080d1b]/55" />
+          </div>
+          <div className={"container hero-grid relative z-10 [width:min(calc(100%_-_40px),_var(--container))] [margin-inline:auto] max-[780px]:[width:min(_calc(100%_-_28px),_var(--container)_)] max-[1024px]:[min-width:0] max-[768px]:[width:min(calc(100%_-_32px),_var(--container))] max-[320px]:[width:calc(100%_-_24px)] [display:grid] [grid-template-columns:minmax(0,_1fr)] [align-items:center] [gap:0] max-[1024px]:[&_>_*]:[min-width:0]"}>
             <div className={"hero-copy reveal max-[1000px]:[max-width:720px] max-[1024px]:[min-width:0] max-[1024px]:[width:100%] [opacity:0] [transform:translateY(22px)] [transition:opacity_.7s_ease,_transform_.7s_ease]"}>
               <div className={"eyebrow [color:#aeb8cd] [font-size:11px] [font-weight:800] [letter-spacing:.18em] [display:inline-flex] [align-items:center] [gap:9px] [margin-bottom:23px] [&_>_span:first-child]:[width:7px] [&_>_span:first-child]:[height:7px] [&_>_span:first-child]:[border-radius:50%] [&_>_span:first-child]:[background:var(--cyan)] [&_>_span:first-child]:[box-shadow:0_0_18px_var(--cyan)] max-[320px]:[font-size:9px] max-[320px]:[letter-spacing:.12em]"}>
                 <span />
@@ -136,24 +150,10 @@ export default function HomePage() {
                 <span>✓ Digital Skills</span>
                 <span>✓ Entrepreneurship</span>
               </div>
-            </div>
-
-            <div className={"hero-product reveal reveal-delay relative w-full max-w-[700px] opacity-0 translate-y-[22px] transition duration-700 delay-100 max-[1024px]:min-w-0 max-[1024px]:w-full max-[768px]:max-w-full"}>
-              <figure className="overflow-hidden rounded-[26px] border border-white/10 bg-[#10182a] shadow-2xl shadow-black/30">
-                <Image
-                  src="/assets/images/banner.jpeg"
-                  alt="CEO JACK Learning Hub — Learn, Create, Develop"
-                  width={1774}
-                  height={886}
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="h-auto w-full object-contain"
-                  preload
-                />
-              </figure>
-              <nav aria-label="Explore learning hubs" className="mt-3 grid grid-cols-3 gap-2">
-                <Link href="/education" className="rounded-xl border border-white/10 bg-white/[.04] px-2 py-3 text-center text-xs font-semibold text-slate-200 transition hover:bg-white/[.09] sm:px-3">Education Hub</Link>
-                <Link href="/digital-skills" className="rounded-xl border border-white/10 bg-white/[.04] px-2 py-3 text-center text-xs font-semibold text-slate-200 transition hover:bg-white/[.09] sm:px-3">Digital Skills</Link>
-                <Link href="/entrepreneurship" className="rounded-xl border border-white/10 bg-white/[.04] px-2 py-3 text-center text-xs font-semibold text-slate-200 transition hover:bg-white/[.09] sm:px-3">Entrepreneurship</Link>
+              <nav aria-label="Explore learning hubs" className="mt-8 grid max-w-[760px] grid-cols-1 gap-2 sm:grid-cols-3">
+                <Link href="/education" className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 text-center text-sm font-semibold text-slate-200 transition hover:bg-white/[.09]">Education Hub</Link>
+                <Link href="/digital-skills" className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 text-center text-sm font-semibold text-slate-200 transition hover:bg-white/[.09]">Digital Skills</Link>
+                <Link href="/entrepreneurship" className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 text-center text-sm font-semibold text-slate-200 transition hover:bg-white/[.09]">Entrepreneurship</Link>
               </nav>
             </div>
           </div>

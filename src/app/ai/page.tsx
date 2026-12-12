@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { UserAvatar } from "@/src/components/user-avatar";
 import { SiteLogoMark } from "@/src/components/site-logo-mark";
+import { ThemeControl } from "@/src/components/theme-control";
 import { createClient } from "@/src/utils/supabase/client";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -853,6 +854,7 @@ function AiChat() {
           </button>
         ))}
         <div className={"sidebar-bottom [margin-top:auto] [padding:15px_8px_0]"}>
+          <ThemeControl compact />
           <p className={"sidebar-note [color:var(--muted)] [font-size:12px] [margin-bottom:20px]"}><span className={"online-dot [display:inline-block] [width:8px] [height:8px] [background:var(--success)] [border-radius:50%] [margin-right:7px] [box-shadow:0_0_10px_rgba(140,200,169,.5)]"} />Ready to help you learn</p>
           <Link href="/dashboard" className={"back-link [color:var(--muted)] [font-size:13px] [text-decoration:none] [&:hover]:[color:white]"} onClick={() => setSidebarOpen(false)}>← Back to Dashboard</Link>
         </div>

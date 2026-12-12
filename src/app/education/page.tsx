@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { SiteFooter } from "@/src/components/footer";
 import { SiteLogoMark } from "@/src/components/site-logo-mark";
+import { ThemeControl } from "@/src/components/theme-control";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AcademicLevel,
@@ -133,6 +134,7 @@ export default function EducationPage() {
           <Link href="/ai" className={"nav-link [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#aebbd0] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>✦</span>CEO JACK AI<span className={"ai-tag [margin-left:auto] [font-size:8px] [background:#2e6b65] [padding:4px_6px] [border-radius:5px] [color:white]"}>AI</span></Link>
         </nav>
         <div className={"sidebar-bottom [margin-top:auto] [padding-top:30px]"}>
+          <ThemeControl compact />
           <div className={"upgrade-card [padding:16px] [border:1px_solid_rgba(255,255,255,.09)] [border-radius:13px] [background:linear-gradient(145deg,_#1c3042,_#10182a)] [&_strong]:[font-size:12px] [&_p]:[color:#9eacc3] [&_p]:[font-size:11px] [&_p]:[line-height:1.6] [&_p]:[margin:7px_0_12px] [&_a]:[color:#9b7bff] [&_a]:[font-size:11px] [&_a]:[font-weight:700]"}>
             <div className={"upgrade-icon [color:#9b7bff] [font-size:22px] [margin-bottom:10px]"}>✦</div>
             <strong>Keep growing</strong>

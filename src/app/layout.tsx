@@ -1,9 +1,21 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Script from "next/script";
 import { ScrollToTop } from "@/src/components/scroll-to-top";
 import { CookieConsent } from "@/src/components/cookie-consent";
+import { SOCIAL_URLS } from "@/src/components/social-links";
 import "./globals.css";
 import { GoogleAnalytics } from '@next/third-parties/google'
+
+// Publish only the verified/supplied profile URLs in the Organization schema.
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "CEO JACK Learning Hub",
+  url: "https://ceojacklearninghub.com",
+  logo: "https://ceojacklearninghub.com/assets/images/logo1.webp",
+  sameAs: Object.values(SOCIAL_URLS),
+};
 
 export const metadata: Metadata = {
   title: {
@@ -40,6 +52,19 @@ export const metadata: Metadata = {
 
   creator: "CEO JACK",
   applicationName: "CEO JACK LEARNING HUB",
+
+  manifest: "/site.webmanifest",
+
+  icons: {
+    icon: [
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any", type: "image/x-icon" },
+    ],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
 
   metadataBase: new URL("https://ceojacklearninghub.com"),
 
@@ -98,18 +123,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Apply the saved preference before paint to prevent a dark/light flash. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(()=>{try{const p=localStorage.getItem("ceojack-theme");const v=p==="light"||p==="system"?p:"dark";const light=v==="light"||(v==="system"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.dataset.themePreference=v;document.documentElement.dataset.theme=light?"light":"dark";}catch{document.documentElement.dataset.theme="dark";}})();`,
+          }}
+        />
+        {/* rel="me" declares the organization's official social profile links. */}
+        {Object.values(SOCIAL_URLS).map((url) => <link key={url} rel="me" href={url} />)}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
           rel="stylesheet"
-        />
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3891995236976645"
-          crossOrigin="anonymous"
         />
         <link
           href="https://api.fontshare.com/v2/css?f[]=satoshi@400,700,900&f[]=clash-display@600,700&display=swap"
@@ -121,7 +149,17 @@ export default function RootLayout({
           <ScrollToTop />
         </Suspense>
         {children}
+        {/* Keep JSON-LD out of <head>, where AdSense may mutate script nodes before hydration. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
         <CookieConsent />
+        <Script
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3891995236976645"
+          strategy="afterInteractive"
+          crossOrigin="anonymous"
+        />
       </body>
       <GoogleAnalytics gaId="G-XY18MCK21Y" />
     </html>

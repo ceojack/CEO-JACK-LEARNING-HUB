@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { SiteFooter } from "@/src/components/footer";
 import { SiteLogoMark } from "@/src/components/site-logo-mark";
+import { ThemeControl } from "@/src/components/theme-control";
 import { useState } from "react";
 import { digitalTracks } from "@/src/utils/education-data";
 
@@ -27,6 +28,7 @@ export default function DigitalSkillsPage() {
           <Link href="/entrepreneurship" className={"nav-link [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#aebbd0] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>◈</span>Entrepreneurship</Link>
           <Link href="/ai" className={"nav-link [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#aebbd0] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>✦</span>CEO JACK AI</Link>
         </nav>
+        <div className="mt-auto w-full pt-6"><ThemeControl compact /></div>
       </aside>
       {sidebarOpen ? <div className={"mobile-overlay show [display:none] [opacity:1] [transform:translate(-50%,_0)] max-[850px]:[display:block] max-[850px]:[position:fixed] max-[850px]:[inset:0] max-[850px]:[background:rgba(8,15,30,.55)] max-[850px]:[z-index:20]"} onClick={() => setSidebarOpen(false)} /> : null}
       <main className={"main [margin-left:255px] [width:calc(100%_-_255px)] [min-width:0] max-[850px]:[margin-left:0] max-[850px]:[width:100%] max-[768px]:[max-width:100%] max-[768px]:[min-width:0] max-[768px]:[overflow-x:clip]"}>

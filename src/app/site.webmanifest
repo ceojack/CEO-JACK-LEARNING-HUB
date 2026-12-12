@@ -1,0 +1,24 @@
+{
+  "name": "CEO JACK LEARNING HUB",
+  "short_name": "CEO JACK",
+  "description": "Learn, create, and develop with CEO JACK LEARNING HUB.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080d1b",
+  "theme_color": "#6385ff",
+  "icons": [
+    {
+      "sizes": "192x192",
+      "purpose": "any",
+      "src": "/android-chrome-192x192.png",
+      "type": "image/png"
+    },
+    {
+      "sizes": "512x512",
+      "purpose": "any",
+      "src": "/android-chrome-512x512.png",
+      "type": "image/png"
+    }
+  ]
+}
