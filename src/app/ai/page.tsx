@@ -164,7 +164,7 @@ function renderMessage(content: string) {
     if (image) {
       flushParagraph();
       const src = safeHref(image[2]);
-      if (src) blocks.push(<figure className={"ai-inline-image [width:min(100%,320px)] [margin:14px_0_16px] [overflow:hidden] [border:1px_solid_var(--border)] [border-radius:13px] [background:var(--panel)] [&_img]:[display:block] [&_img]:[width:100%] [&_img]:[max-height:210px] [&_img]:[object-fit:cover] [&_figcaption]:[padding:8px_10px] [&_figcaption]:[color:var(--muted)] [&_figcaption]:[font-size:10px] max-[480px]:[width:min(100%,260px)]"} key={`image-${index}`}><img src={src} alt={image[1] || "Illustration shared by CEO JACK AI"} loading="lazy" /><figcaption>{image[3] || image[1]}</figcaption></figure>);
+      if (src) blocks.push(<figure className={"ai-inline-image [width:min(100%,320px)] [margin:14px_0_16px] [overflow:hidden] [border:1px_solid_var(--border)] [border-radius:13px] [background:var(--panel)] [&_img]:[display:block] [&_img]:[width:100%] [&_img]:[max-height:210px] [&_img]:[object-fit:cover] [&_figcaption]:[padding:8px_10px] [&_figcaption]:[color:var(--muted)] [&_figcaption]:[font-size:10px] max-[480px]:[width:min(100%,260px)]"} key={`image-${index}`}><img src={src} alt={image[1] || "Illustration shared by JACK AI"} loading="lazy" /><figcaption>{image[3] || image[1]}</figcaption></figure>);
       index += 1;
       continue;
     }
@@ -299,7 +299,7 @@ function AiChat() {
           setConversations(valid.slice(0, 20));
         }
       } catch {
-        console.error("Saved CEO JACK AI conversations could not be read.");
+        console.error("Saved JACK AI conversations could not be read.");
       } finally {
         setHistoryReady(true);
       }
@@ -318,7 +318,7 @@ function AiChat() {
     try {
       window.localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(conversations.slice(0, 20)));
     } catch {
-      console.error("CEO JACK AI conversation history could not be saved in this browser.");
+      console.error("JACK AI conversation history could not be saved in this browser.");
     }
   }, [conversations, historyReady]);
 
@@ -352,7 +352,7 @@ function AiChat() {
           setPlanHours(parsed.hoursPerWeek);
         }
       } catch {
-        console.error("Saved CEO JACK AI work plan could not be read.");
+        console.error("Saved JACK AI work plan could not be read.");
       } finally {
         setPlanReady(true);
       }
@@ -366,7 +366,7 @@ function AiChat() {
       if (workPlan) window.localStorage.setItem(WORK_PLAN_KEY, JSON.stringify(workPlan));
       else window.localStorage.removeItem(WORK_PLAN_KEY);
     } catch {
-      console.error("CEO JACK AI work plan could not be saved in this browser.");
+      console.error("JACK AI work plan could not be saved in this browser.");
     }
   }, [workPlan, planReady]);
 
@@ -446,7 +446,7 @@ function AiChat() {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text.replace(/```[\s\S]*?```/g, "Code example omitted."));
     utterance.lang = navigator.language || "en-US";
-    utterance.onstart = () => setVoiceNotice("CEO JACK AI is speaking…");
+    utterance.onstart = () => setVoiceNotice("JACK AI is speaking…");
     utterance.onend = () => setVoiceNotice("");
     utterance.onerror = () => setVoiceNotice("I couldn’t play that reply. Try again.");
     window.speechSynthesis.speak(utterance);
@@ -712,8 +712,8 @@ function AiChat() {
 
   function exportConversation() {
     if (!messages.length) return;
-    const firstPrompt = messages.find((message) => message.role === "user")?.content || "CEO JACK AI conversation";
-    const markdown = `# ${firstPrompt.slice(0, 72)}\n\n${messages.map((message) => `## ${message.role === "user" ? "You" : "CEO JACK AI"}\n\n${message.content}`).join("\n\n---\n\n")}\n`;
+    const firstPrompt = messages.find((message) => message.role === "user")?.content || "JACK AI conversation";
+    const markdown = `# ${firstPrompt.slice(0, 72)}\n\n${messages.map((message) => `## ${message.role === "user" ? "You" : "JACK AI"}\n\n${message.content}`).join("\n\n---\n\n")}\n`;
     const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -814,7 +814,7 @@ function AiChat() {
                 </ol>
                 {workPlan.tasks.every((task) => task.done) ? <p className={"workplan-complete-note [margin:12px_2px_0] [padding:10px_12px] [border:1px_solid_rgba(140,200,169,.18)] [border-radius:9px] [background:rgba(140,200,169,.055)] [color:#b5d5c1] [font-size:11px] [line-height:1.5]"}>All steps complete. Take a moment to review what you learned and choose what to build next.</p> : null}
                 <div className={"workplan-footer-actions [display:flex] [align-items:center] [justify-content:space-between] [gap:12px] [margin-top:14px] max-[560px]:[align-items:stretch] max-[560px]:[flex-direction:column]"}>
-                  <button className={"workplan-coach [display:inline-flex] [min-height:42px] [align-items:center] [justify-content:center] [gap:9px] [padding:0_15px] [border:1px_solid_rgba(140,200,169,.35)] [border-radius:10px] [background:linear-gradient(120deg,#6385ff,#785fff)] [color:#f5fbf7] [font-size:12px] [font-weight:700] [transition:transform_.18s,filter_.18s] [&:hover:not(:disabled)]:[transform:translateY(-1px)] [&:hover:not(:disabled)]:[filter:brightness(1.12)] [border-color:rgba(155,173,255,.55)] [&:disabled]:[opacity:.45] [&:disabled]:[cursor:not-allowed]"} type="button" disabled={busy} onClick={askAiToCoachPlan}>Ask CEO JACK AI to coach me <span aria-hidden="true">→</span></button>
+                  <button className={"workplan-coach [display:inline-flex] [min-height:42px] [align-items:center] [justify-content:center] [gap:9px] [padding:0_15px] [border:1px_solid_rgba(140,200,169,.35)] [border-radius:10px] [background:linear-gradient(120deg,#6385ff,#785fff)] [color:#f5fbf7] [font-size:12px] [font-weight:700] [transition:transform_.18s,filter_.18s] [&:hover:not(:disabled)]:[transform:translateY(-1px)] [&:hover:not(:disabled)]:[filter:brightness(1.12)] [border-color:rgba(155,173,255,.55)] [&:disabled]:[opacity:.45] [&:disabled]:[cursor:not-allowed]"} type="button" disabled={busy} onClick={askAiToCoachPlan}>Ask JACK AI to coach me <span aria-hidden="true">→</span></button>
                   <button className={"workplan-delete [padding:9px] [border:0] [background:transparent] [color:#8794a8] [font-size:10px] [&:hover]:[color:#ff9bac] max-[560px]:[text-align:center]"} type="button" onClick={() => setWorkPlan(null)}>Delete plan</button>
                 </div>
               </section>
@@ -833,7 +833,7 @@ function AiChat() {
           <Link href="/education" onClick={() => setSidebarOpen(false)}><span>▤</span>Education Hub</Link>
           <Link href="/digital-skills" onClick={() => setSidebarOpen(false)}><span>&lt;/&gt;</span>Digital Skills</Link>
           <Link href="/entrepreneurship" onClick={() => setSidebarOpen(false)}><span>◈</span>Entrepreneurship</Link>
-          <Link href="/ai" className={"active [border-color:rgba(99,133,255,.42)] [background:rgba(99,133,255,.13)] [color:#fff]"} aria-current="page" onClick={() => setSidebarOpen(false)}><span>✦</span>CEO JACK AI</Link>
+          <Link href="/ai" className={"active [border-color:rgba(99,133,255,.42)] [background:rgba(99,133,255,.13)] [color:#fff]"} aria-current="page" onClick={() => setSidebarOpen(false)}><span>✦</span>JACK AI</Link>
         </nav>
         <button className={"new-chat [width:100%] [padding:13px] [border:1px_solid_rgba(99,133,255,.35)] [border-radius:12px] [background:rgba(99,133,255,.10)] [color:var(--text)] [text-align:left] [font-weight:600] [transition:.2s] [&:hover]:[background:rgba(99,133,255,.2)] [&_span]:[margin-right:8px] [&_span]:[font-size:19px]"} type="button" onClick={startNewConversation}><span aria-hidden="true">＋</span> New conversation</button>
         <button className={"planner-open-button [width:100%] [display:flex] [align-items:center] [gap:10px] [margin-top:9px] [padding:11px_12px] [border:1px_solid_rgba(140,200,169,.18)] [border-radius:11px] [background:rgba(140,200,169,.06)] [color:#d2e7dc] [text-align:left] [font-size:12px] [font-weight:600] [transition:background_.18s,border-color_.18s] [&:hover]:[border-color:rgba(140,200,169,.38)] [&:hover]:[background:rgba(140,200,169,.12)] [&>span:first-child]:[color:var(--success)] [&>span:first-child]:[font-size:16px] [&>span:nth-child(2)]:[flex:1] [&_small]:[color:#94b8a5] [&_small]:[font-size:10px]"} type="button" onClick={() => { setSidebarOpen(false); setPlanOpen(true); }}><span aria-hidden="true">▦</span><span>{workPlan ? "Work plan" : "Build a work plan"}</span>{workPlan ? <small>{workPlan.tasks.filter((task) => task.done).length}/{workPlan.tasks.length}</small> : null}</button>
@@ -863,7 +863,7 @@ function AiChat() {
       <main className={"main-panel [flex:1] [min-width:0] [display:flex] [flex-direction:column] [height:100dvh] [overflow:hidden] [position:relative] [background:var(--bg)]"}>
         <header className={"topbar [height:70px] [flex-shrink:0] [padding:0_24px] [display:flex] [align-items:center] [justify-content:space-between] [border-bottom:1px_solid_var(--border)] [background:rgba(17,26,39,.95)] [backdrop-filter:blur(10px)] [z-index:5] max-[860px]:[height:62px] max-[860px]:[padding:0_14px] max-[860px]:[gap:10px] max-[860px]:[justify-content:flex-start] max-[480px]:[height:58px] max-[480px]:[padding-inline:10px] max-[480px]:[gap:8px]"}>
           <button className={"menu-btn [display:none] [border:0] [color:white] [background:transparent] [font-size:23px] max-[860px]:[display:block]"} type="button" aria-label={sidebarOpen ? "Close menu" : "Open menu"} aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((open) => !open)}>☰</button>
-          <div className={"topbar-title [&_h1]:[font-family:'Space_Grotesk',sans-serif] [&_h1]:[font-size:17px] [&_h1]:[margin-top:3px] max-[860px]:[&_h1]:[font-size:15px] max-[480px]:[&_h1]:[font-size:14px]"}><span className={"eyebrow [color:var(--accent)] [font-size:9px] [letter-spacing:2px] [font-weight:700] max-[480px]:[font-size:8px] max-[480px]:[letter-spacing:1.4px]"}>YOUR AI COMPANION</span><h1>CEO JACK AI</h1></div>
+          <div className={"topbar-title [&_h1]:[font-family:'Space_Grotesk',sans-serif] [&_h1]:[font-size:17px] [&_h1]:[margin-top:3px] max-[860px]:[&_h1]:[font-size:15px] max-[480px]:[&_h1]:[font-size:14px]"}><span className={"eyebrow [color:var(--accent)] [font-size:9px] [letter-spacing:2px] [font-weight:700] max-[480px]:[font-size:8px] max-[480px]:[letter-spacing:1.4px]"}>YOUR AI COMPANION</span><h1>JACK AI</h1></div>
           <div className={"topbar-tools [display:flex] [align-items:center] [gap:14px] max-[860px]:[margin-left:auto] max-[860px]:[gap:9px] max-[480px]:[gap:5px]"}>
             <Link href="/profile" className={"ai-profile-link [display:inline-flex] [width:38px] [height:38px] [align-items:center] [justify-content:center] [border-radius:50%] [outline-offset:3px]"} aria-label={`Open profile for ${learnerProfile.displayName}`}><UserAvatar src={learnerProfile.avatarUrl} className={"ai-profile-avatar [position:relative] [display:grid] [width:36px] [height:36px] [overflow:hidden] [place-items:center] [border:1px_solid_rgba(206,193,255,.42)] [border-radius:50%] [background:linear-gradient(145deg,#718fff,#9b7bff)] [box-shadow:0_5px_15px_rgba(99,117,255,.23)] [&_img]:[position:absolute] [&_img]:[inset:0] [&_img]:[width:100%] [&_img]:[height:100%] [&_img]:[border-radius:inherit] [&_img]:[object-fit:cover]"} /></Link>
             <span className={"connection-status [display:inline-flex] [align-items:center] [gap:7px] [color:#a7b1c7] [font-size:10px] [font-weight:600] [&_i]:[width:7px] [&_i]:[height:7px] [&_i]:[border-radius:50%] [&_i]:[background:var(--success)] [&_i]:[box-shadow:0_0_10px_rgba(140,200,169,.55)] max-[860px]:[display:none]"}><i />AI chat</span>
@@ -894,9 +894,9 @@ function AiChat() {
                 <article key={`${message.role}-${index}`} className={(`message [display:flex] [gap:12px] [align-items:flex-start] animate-appear [width:100%] max-[380px]:[gap:8px]${message.role}`)}>
                   <div className={"avatar [width:34px] [height:34px] [flex-shrink:0] [display:grid] [place-items:center] [border-radius:10px] [background:linear-gradient(135deg,#6385ff,#3197e9)] [font-size:13px] [font-weight:700] max-[380px]:[width:30px] max-[380px]:[height:30px] max-[380px]:[flex-basis:30px]"} aria-hidden="true">{message.role === "assistant" ? "✦" : "Y"}</div>
                   <div className={"message-content [max-width:85%] [min-width:0] [flex:1] [display:flex] [flex-direction:column] [align-items:flex-end] max-[860px]:[max-width:calc(100%_-_42px)] max-[380px]:[max-width:calc(100%_-_38px)]"}>
-                    <div className={"message-name [font-size:11px] [color:var(--muted)] [margin-bottom:7px]"}>{message.role === "assistant" ? "CEO JACK AI" : "You"}</div>
+                    <div className={"message-name [font-size:11px] [color:var(--muted)] [margin-bottom:7px]"}>{message.role === "assistant" ? "JACK AI" : "You"}</div>
                     <div className={(`bubble [color:#e5eaf5] [font-size:14.5px] [line-height:1.75] [overflow-wrap:anywhere] [white-space:normal] [background:#202b45] [padding:2px_0] [border-radius:18px_6px_18px_18px] [&_pre]:[background:#080f1e] [&_pre]:[border:1px_solid_rgba(255,255,255,.09)] [&_pre]:[border-radius:12px] [&_pre]:[padding:14px] [&_pre]:[overflow-x:auto] [&_pre]:[margin:12px_0] [&_pre]:[white-space:pre] [&_code]:[font-family:monospace] [&_code]:[background:#1e293b] [&_code]:[padding:2px_6px] [&_code]:[border-radius:4px] [&_code]:[font-size:13px] [&_pre_code]:[background:transparent] [&_pre_code]:[padding:0] [&_h1]:[font-family:'Space_Grotesk',sans-serif] [&_h1]:[margin:16px_0_8px_0] [&_h1]:[line-height:1.3] [&_h2]:[font-family:'Space_Grotesk',sans-serif] [&_h2]:[margin:18px_0_8px] [&_h2]:[line-height:1.3] [&_h3]:[font-family:'Space_Grotesk',sans-serif] [&_h3]:[margin:18px_0_8px] [&_h3]:[line-height:1.3] [&_ul]:[padding-left:22px] [&_ul]:[margin:8px_0_12px] [&_ol]:[padding-left:22px] [&_ol]:[margin:8px_0_12px] [&_li]:[margin:5px_0] [&_table]:[width:100%] [&_table]:[border-collapse:collapse] [&_table]:[display:block] [&_table]:[overflow-x:auto] [&_table]:[margin:12px_0] [&_table]:[font-size:13px] [&_table]:[border:1px_solid_var(--border)] [&_table]:[border-radius:10px] [&_th]:[border:1px_solid_var(--border)] [&_th]:[padding:10px_12px] [&_th]:[text-align:left] [&_th]:[white-space:nowrap] [&_td]:[border:1px_solid_var(--border)] [&_td]:[padding:10px_12px] [&_td]:[text-align:left] [&_td]:[white-space:nowrap] [&_th]:[background:var(--panel-light)] [&_th]:[color:var(--accent)] [&_p]:[margin:0_0_11px] [&_p:last-child]:[margin-bottom:0] [&_a]:[color:#9f9aff] [&_a]:[text-decoration:underline] [&_a]:[text-decoration-color:rgba(155,123,255,.38)] [&_a]:[text-underline-offset:3px] [&_a]:[overflow-wrap:anywhere] [&_a:hover]:[color:#c6c1ff] [&_a:hover]:[text-decoration-color:currentColor] [&_strong]:[color:#fff] [&_strong]:[font-weight:700] [&_em]:[color:#d7dced] [&_h2]:[color:#f5f7ff] [&_h3]:[color:#f5f7ff] [&_h4]:[margin:18px_0_8px] [&_h4]:[color:#f5f7ff] [&_h4]:[font-family:'Space_Grotesk',sans-serif] [&_h4]:[line-height:1.3] [&_h2]:[font-size:19px] [&_h3]:[font-size:16px] [&_h4]:[font-size:14px] [&_pre]:[max-width:100%] [&_pre]:[overflow:auto] [&_pre]:[color:#dfe7f7] [&_code]:[color:#c8c2ff] [&_pre_code]:[color:#e4eaf7] [&_blockquote]:[margin:12px_0] [&_blockquote]:[padding:9px_13px] [&_blockquote]:[border-left:3px_solid_var(--accent)] [&_blockquote]:[border-radius:0_9px_9px_0] [&_blockquote]:[background:rgba(99,133,255,.07)] [&_blockquote]:[color:#c7d0e1] [&_li]:[padding-left:3px] max-[380px]:[font-size:14px]${busy && index === messages.length - 1 && message.role === "assistant" ? "streaming" : ""}`)}>
-                      {message.content ? renderMessage(message.content) : busy ? <div className={"typing [display:flex] [gap:5px] [padding:10px_0] [&_span]:[width:7px] [&_span]:[height:7px] [&_span]:[border-radius:50%] [&_span]:[background:var(--accent)] [&_span]:animate-dot-pulse [&_span:nth-child(2)]:[animation-delay:.2s] [&_span:nth-child(3)]:[animation-delay:.4s]"} role="status" aria-label="CEO JACK AI is thinking"><span /><span /><span /></div> : null}
+                      {message.content ? renderMessage(message.content) : busy ? <div className={"typing [display:flex] [gap:5px] [padding:10px_0] [&_span]:[width:7px] [&_span]:[height:7px] [&_span]:[border-radius:50%] [&_span]:[background:var(--accent)] [&_span]:animate-dot-pulse [&_span:nth-child(2)]:[animation-delay:.2s] [&_span:nth-child(3)]:[animation-delay:.4s]"} role="status" aria-label="JACK AI is thinking"><span /><span /><span /></div> : null}
                       {busy && index === messages.length - 1 && message.role === "assistant" && message.content ? <span className={"cursor [display:inline-block] [width:8px] [height:14px] [background:var(--accent)] animate-blink [margin-left:2px] [vertical-align:middle]"} aria-hidden="true" /> : null}
                     </div>
                     {message.role === "assistant" && message.content ? (
@@ -918,7 +918,7 @@ function AiChat() {
         <footer className={"composer-wrap [flex-shrink:0] [width:100%] [padding:12px_24px_max(12px,_env(safe-area-inset-bottom))] [background:linear-gradient(to_top,_var(--bg)_70%,_transparent)] [border-top:1px_solid_var(--border)] [z-index:10] max-[860px]:[padding:10px_12px_max(10px,_env(safe-area-inset-bottom))] [padding-top:11px] max-[480px]:[padding:8px_10px_max(8px,env(safe-area-inset-bottom))]"}>
           {voiceNotice ? <div className={"voice-notice [max-width:800px] [margin:0_auto_8px] [padding:0_5px] [color:#a69aff] [font-size:10px]"} role="status">{voiceNotice}</div> : null}
           <form className={"composer [max-width:800px] [margin:0_auto] [display:flex] [align-items:flex-end] [gap:7px] [padding:10px_12px] [background:#1b2942] [border:1px_solid_rgba(160,178,220,.32)] [border-radius:22px] [box-shadow:0_10px_35px_rgba(0,0,0,.25)] [&:focus-within]:[border-color:#9bc8aa] [&:focus-within]:[box-shadow:0_0_0_3px_rgba(140,200,169,.12)] [&_textarea]:[flex:1] [&_textarea]:[min-width:0] [&_textarea]:[max-height:150px] [&_textarea]:[resize:none] [&_textarea]:[outline:none] [&_textarea]:[border:0] [&_textarea]:[background:transparent] [&_textarea]:[color:white] [&_textarea]:[font-size:16px] [&_textarea]:[line-height:1.5] [&_textarea]:[padding:6px] [&_textarea::placeholder]:[color:#b0bdd2] max-[480px]:[gap:6px] max-[480px]:[padding:8px_9px] max-[480px]:[border-radius:18px] max-[480px]:[&_textarea]:[min-height:42px] max-[480px]:[&_textarea]:[padding:8px_4px] max-[480px]:[&_textarea]:[font-size:16px]"} onSubmit={handleSubmit}>
-            <textarea ref={textareaRef} rows={1} maxLength={4000} placeholder={listening ? "Listening…" : "Message CEO JACK AI..."} aria-label="Your message" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(input); } }} />
+            <textarea ref={textareaRef} rows={1} maxLength={4000} placeholder={listening ? "Listening…" : "Message JACK AI..."} aria-label="Your message" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(input); } }} />
             <button className={(`voice-input-btn [display:grid] [width:38px] [height:38px] [flex:0_0_38px] [place-items:center] [border:1px_solid_rgba(255,255,255,.08)] [border-radius:50%] [background:rgba(255,255,255,.055)] [color:#c0c9db] [font-size:17px] [transition:.2s] [&:hover]:[border-color:rgba(99,133,255,.45)] [&:hover]:[background:rgba(99,133,255,.12)] [&:hover]:[color:#fff] max-[480px]:[width:44px] max-[480px]:[height:44px] max-[480px]:[flex-basis:44px]${listening ? "listening [border-color:rgba(255,105,125,.4)] [background:rgba(255,105,125,.17)] [color:#ff9bac] animate-voice-pulse motion-reduce:[animation:none]" : ""}`)} type="button" aria-label={listening ? "Stop voice input" : "Start voice input"} aria-pressed={listening} disabled={busy} onClick={toggleListening}>{listening ? "■" : "♩"}</button>
             {busy ? <button className={"send-btn stop-btn [width:38px] [height:38px] [border:0] [border-radius:50%] [background:linear-gradient(135deg,#ef6478,#c84261)] [color:white] [font-size:13px] [transition:.2s] [flex-shrink:0] [display:grid] [place-items:center] [&:hover]:[transform:translateY(-1px)] [&:disabled]:[opacity:.4] [&:disabled]:[cursor:not-allowed] [&:disabled]:[transform:none] max-[480px]:[width:44px] max-[480px]:[height:44px] max-[480px]:[flex-basis:44px] [&:hover]:[box-shadow:0_0_0_5px_rgba(239,100,120,.12)]"} type="button" onClick={stopGeneration} aria-label="Stop generating">■</button> : <button className={"send-btn [width:38px] [height:38px] [border:0] [border-radius:50%] [background:linear-gradient(135deg,var(--accent),var(--accent-2))] [color:white] [font-size:18px] [transition:.2s] [flex-shrink:0] [display:grid] [place-items:center] [&:hover]:[transform:translateY(-1px)] [&:disabled]:[opacity:.4] [&:disabled]:[cursor:not-allowed] [&:disabled]:[transform:none] max-[480px]:[width:44px] max-[480px]:[height:44px] max-[480px]:[flex-basis:44px]"} type="submit" disabled={!input.trim()} aria-label="Send message">↑</button>}
           </form>
@@ -930,5 +930,5 @@ function AiChat() {
 }
 
 export default function AiPage() {
-  return <Suspense fallback={<p>Loading CEO JACK AI…</p>}><AiChat /></Suspense>;
+  return <Suspense fallback={<p>Loading JACK AI…</p>}><AiChat /></Suspense>;
 }

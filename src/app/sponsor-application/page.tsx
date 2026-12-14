@@ -11,11 +11,16 @@ const SPONSOR_EMAIL = "info@ceojacklearninghub.com";
 export default function SponsorApplicationPage() {
   useReveal();
   const [status, setStatus] = useState("");
+  const [statusTone, setStatusTone] = useState<"success" | "error">("success");
+  const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [submissionId, setSubmissionId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const organization = String(form.get("organization") ?? "").trim();
     const contactName = String(form.get("contactName") ?? "").trim();
     const email = String(form.get("email") ?? "").trim();
@@ -31,21 +36,46 @@ export default function SponsorApplicationPage() {
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
+      setStatusTone("error");
       setStatus("Please check the highlighted fields.");
       return;
     }
 
-    const body = [
-      `Organization: ${organization}`,
-      `Contact name: ${contactName}`,
-      `Email: ${email}`,
-      `Type of support: ${supportType}`,
-      "",
-      "Application details:",
-      message,
-    ].join("\n");
-    window.location.href = `mailto:${SPONSOR_EMAIL}?subject=${encodeURIComponent("Sponsorship application")}&body=${encodeURIComponent(body)}`;
-    setStatus("Your email app should open with your sponsorship application prepared.");
+    setSubmitting(true);
+    setSent(false);
+    setStatus("");
+    const idempotencyKey = submissionId ?? window.crypto.randomUUID();
+    setSubmissionId(idempotencyKey);
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: contactName,
+          email,
+          subject: "Sponsorship application",
+          organization,
+          supportType,
+          message,
+          idempotencyKey,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "We couldn’t send your application. Please try again.");
+
+      setStatusTone("success");
+      setStatus("Your sponsorship application has been sent. We’ll get back to you soon.");
+      setSent(true);
+      setSubmissionId(null);
+      setErrors({});
+      formElement.reset();
+    } catch (error) {
+      setStatusTone("error");
+      setStatus(error instanceof Error ? error.message : "We couldn’t send your application. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -83,25 +113,25 @@ export default function SponsorApplicationPage() {
               <div className={"section-heading [max-width:650px] [margin-bottom:30px] [&_h2]:[margin-top:12px] [&_h2]:[font:700_clamp(34px,_4.5vw,_52px)_/_1.04_\"Space_Grotesk\",_sans-serif] [&_h2]:[letter-spacing:-0.045em] [&_h2_span]:[color:#8178ff] [&_p]:[margin-top:15px] [&_p]:[color:var(--muted)] [&_p]:[font-size:13px] [&_p]:[line-height:1.8] max-[600px]:[&_h2]:[font-size:36px]"}>
                 <span className={"section-label [color:#aeb8cd] [font-size:10px] [font-weight:800] [letter-spacing:0.18em] [margin-bottom:8px]"}>SPONSOR APPLICATION</span>
                 <h2>Let&apos;s make a <span>difference together.</span></h2>
-                <p>Share a few details about your sponsorship interest. Your email application will be prepared for you to review and send.</p>
+                <p>Share a few details about your sponsorship interest and send your application directly to our team.</p>
               </div>
-              <form className={"contact-form [padding:30px] [border:1px_solid_var(--line)] [border-radius:22px] [background:linear-gradient(_145deg,_rgba(255,_255,_255,_0.045),_rgba(255,_255,_255,_0.012)_)] [box-shadow:var(--shadow)] max-[600px]:[padding:22px_17px]"} noValidate onSubmit={handleSubmit}>
+              <form className={"contact-form [padding:30px] [border:1px_solid_var(--line)] [border-radius:22px] [background:linear-gradient(_145deg,_rgba(255,_255,_255,_0.045),_rgba(255,_255,_255,_0.012)_)] [box-shadow:var(--shadow)] max-[600px]:[padding:22px_17px]"} noValidate onSubmit={(event) => void handleSubmit(event)} onChange={() => { setSent(false); setSubmissionId(null); setStatus(""); }} aria-busy={submitting}>
                 <div className={"contact-form-heading [display:flex] [align-items:center] [gap:12px] [margin-bottom:22px] [padding:0_0_17px] [border-bottom:1px_solid_rgba(255,_255,_255,_.09)] [&_>_span]:[display:grid] [&_>_span]:[width:40px] [&_>_span]:[height:40px] [&_>_span]:[flex:0_0_40px] [&_>_span]:[place-items:center] [&_>_span]:[border:1px_solid_rgba(129,_120,_255,_.22)] [&_>_span]:[border-radius:12px] [&_>_span]:[background:rgba(129,_120,_255,_.1)] [&_>_span]:[color:#a9a1ff] [&_>_span]:[font-size:17px] [&_div]:[display:grid] [&_div]:[gap:3px] [&_strong]:[color:#f4f6ff] [&_strong]:[font-size:14px] [&_small]:[color:#c1cbe0] [&_small]:[font-size:12px] [&_small]:[line-height:1.5]"}><span aria-hidden="true">✦</span><div><strong>Sponsorship application</strong><small>Tell us about your organization and proposed support.</small></div></div>
                 <div className={"form-row [display:grid] [grid-template-columns:1fr_1fr] [gap:16px] max-[600px]:[grid-template-columns:1fr] max-[600px]:[gap:0]"}>
                   <div className={(`form-group [min-width:0] [margin-bottom:19px] [&_label]:[display:block] [&_label]:[margin-bottom:8px] [&_label]:[color:#eef2fb] [&_label]:[font-size:14px] [&_label]:[font-weight:600] [&_input]:[width:100%] [&_input]:[padding:13px_14px] [&_input]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_input]:[border-radius:10px] [&_input]:[outline:none] [&_input]:[background:#eef2fa] [&_input]:[color:#1d2940] [&_input]:[font-size:15px] [&_input]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_textarea]:[width:100%] [&_textarea]:[padding:13px_14px] [&_textarea]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_textarea]:[border-radius:10px] [&_textarea]:[outline:none] [&_textarea]:[background:#eef2fa] [&_textarea]:[color:#1d2940] [&_textarea]:[font-size:15px] [&_textarea]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_select]:[width:100%] [&_select]:[padding:13px_14px] [&_select]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_select]:[border-radius:10px] [&_select]:[outline:none] [&_select]:[background:#eef2fa] [&_select]:[color:#1d2940] [&_select]:[font-size:15px] [&_select]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_input::placeholder]:[color:#68758c] [&_textarea::placeholder]:[color:#68758c] [&_select]:[color-scheme:light] [&_textarea]:[min-height:155px] [&_textarea]:[resize:vertical] [&_input:focus]:[border-color:#7868d8] [&_input:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_textarea:focus]:[border-color:#7868d8] [&_textarea:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_select:focus]:[border-color:#7868d8] [&_select:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)]${errors.organization ? "invalid [&_input]:[border-color:#ff777f] [&_textarea]:[border-color:#ff777f] [&_select]:[border-color:#ff777f]" : ""}`)}>
                     <label htmlFor="organization">Organization or business</label>
-                    <input id="organization" name="organization" type="text" placeholder="Organization name" autoComplete="organization" />
+                    <input id="organization" name="organization" type="text" maxLength={150} placeholder="Organization name" autoComplete="organization" />
                     <small className={"error-message [display:block] [min-height:15px] [margin-top:5px] [color:#ff9298] [font-size:12px]"}>{errors.organization}</small>
                   </div>
                   <div className={(`form-group [min-width:0] [margin-bottom:19px] [&_label]:[display:block] [&_label]:[margin-bottom:8px] [&_label]:[color:#eef2fb] [&_label]:[font-size:14px] [&_label]:[font-weight:600] [&_input]:[width:100%] [&_input]:[padding:13px_14px] [&_input]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_input]:[border-radius:10px] [&_input]:[outline:none] [&_input]:[background:#eef2fa] [&_input]:[color:#1d2940] [&_input]:[font-size:15px] [&_input]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_textarea]:[width:100%] [&_textarea]:[padding:13px_14px] [&_textarea]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_textarea]:[border-radius:10px] [&_textarea]:[outline:none] [&_textarea]:[background:#eef2fa] [&_textarea]:[color:#1d2940] [&_textarea]:[font-size:15px] [&_textarea]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_select]:[width:100%] [&_select]:[padding:13px_14px] [&_select]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_select]:[border-radius:10px] [&_select]:[outline:none] [&_select]:[background:#eef2fa] [&_select]:[color:#1d2940] [&_select]:[font-size:15px] [&_select]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_input::placeholder]:[color:#68758c] [&_textarea::placeholder]:[color:#68758c] [&_select]:[color-scheme:light] [&_textarea]:[min-height:155px] [&_textarea]:[resize:vertical] [&_input:focus]:[border-color:#7868d8] [&_input:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_textarea:focus]:[border-color:#7868d8] [&_textarea:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_select:focus]:[border-color:#7868d8] [&_select:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)]${errors.contactName ? "invalid [&_input]:[border-color:#ff777f] [&_textarea]:[border-color:#ff777f] [&_select]:[border-color:#ff777f]" : ""}`)}>
                     <label htmlFor="contactName">Your name</label>
-                    <input id="contactName" name="contactName" type="text" placeholder="Contact person" autoComplete="name" />
+                    <input id="contactName" name="contactName" type="text" maxLength={100} placeholder="Contact person" autoComplete="name" />
                     <small className={"error-message [display:block] [min-height:15px] [margin-top:5px] [color:#ff9298] [font-size:12px]"}>{errors.contactName}</small>
                   </div>
                 </div>
                 <div className={(`form-group [min-width:0] [margin-bottom:19px] [&_label]:[display:block] [&_label]:[margin-bottom:8px] [&_label]:[color:#eef2fb] [&_label]:[font-size:14px] [&_label]:[font-weight:600] [&_input]:[width:100%] [&_input]:[padding:13px_14px] [&_input]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_input]:[border-radius:10px] [&_input]:[outline:none] [&_input]:[background:#eef2fa] [&_input]:[color:#1d2940] [&_input]:[font-size:15px] [&_input]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_textarea]:[width:100%] [&_textarea]:[padding:13px_14px] [&_textarea]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_textarea]:[border-radius:10px] [&_textarea]:[outline:none] [&_textarea]:[background:#eef2fa] [&_textarea]:[color:#1d2940] [&_textarea]:[font-size:15px] [&_textarea]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_select]:[width:100%] [&_select]:[padding:13px_14px] [&_select]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_select]:[border-radius:10px] [&_select]:[outline:none] [&_select]:[background:#eef2fa] [&_select]:[color:#1d2940] [&_select]:[font-size:15px] [&_select]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_input::placeholder]:[color:#68758c] [&_textarea::placeholder]:[color:#68758c] [&_select]:[color-scheme:light] [&_textarea]:[min-height:155px] [&_textarea]:[resize:vertical] [&_input:focus]:[border-color:#7868d8] [&_input:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_textarea:focus]:[border-color:#7868d8] [&_textarea:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_select:focus]:[border-color:#7868d8] [&_select:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)]${errors.email ? "invalid [&_input]:[border-color:#ff777f] [&_textarea]:[border-color:#ff777f] [&_select]:[border-color:#ff777f]" : ""}`)}>
                   <label htmlFor="email">Email address</label>
-                  <input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" />
+                  <input id="email" name="email" type="email" maxLength={254} placeholder="you@example.com" autoComplete="email" />
                   <small className={"error-message [display:block] [min-height:15px] [margin-top:5px] [color:#ff9298] [font-size:12px]"}>{errors.email}</small>
                 </div>
                 <div className={(`form-group [min-width:0] [margin-bottom:19px] [&_label]:[display:block] [&_label]:[margin-bottom:8px] [&_label]:[color:#eef2fb] [&_label]:[font-size:14px] [&_label]:[font-weight:600] [&_input]:[width:100%] [&_input]:[padding:13px_14px] [&_input]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_input]:[border-radius:10px] [&_input]:[outline:none] [&_input]:[background:#eef2fa] [&_input]:[color:#1d2940] [&_input]:[font-size:15px] [&_input]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_textarea]:[width:100%] [&_textarea]:[padding:13px_14px] [&_textarea]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_textarea]:[border-radius:10px] [&_textarea]:[outline:none] [&_textarea]:[background:#eef2fa] [&_textarea]:[color:#1d2940] [&_textarea]:[font-size:15px] [&_textarea]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_select]:[width:100%] [&_select]:[padding:13px_14px] [&_select]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_select]:[border-radius:10px] [&_select]:[outline:none] [&_select]:[background:#eef2fa] [&_select]:[color:#1d2940] [&_select]:[font-size:15px] [&_select]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_input::placeholder]:[color:#68758c] [&_textarea::placeholder]:[color:#68758c] [&_select]:[color-scheme:light] [&_textarea]:[min-height:155px] [&_textarea]:[resize:vertical] [&_input:focus]:[border-color:#7868d8] [&_input:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_textarea:focus]:[border-color:#7868d8] [&_textarea:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_select:focus]:[border-color:#7868d8] [&_select:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)]${errors.supportType ? "invalid [&_input]:[border-color:#ff777f] [&_textarea]:[border-color:#ff777f] [&_select]:[border-color:#ff777f]" : ""}`)}>
@@ -118,12 +148,12 @@ export default function SponsorApplicationPage() {
                 </div>
                 <div className={(`form-group [min-width:0] [margin-bottom:19px] [&_label]:[display:block] [&_label]:[margin-bottom:8px] [&_label]:[color:#eef2fb] [&_label]:[font-size:14px] [&_label]:[font-weight:600] [&_input]:[width:100%] [&_input]:[padding:13px_14px] [&_input]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_input]:[border-radius:10px] [&_input]:[outline:none] [&_input]:[background:#eef2fa] [&_input]:[color:#1d2940] [&_input]:[font-size:15px] [&_input]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_textarea]:[width:100%] [&_textarea]:[padding:13px_14px] [&_textarea]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_textarea]:[border-radius:10px] [&_textarea]:[outline:none] [&_textarea]:[background:#eef2fa] [&_textarea]:[color:#1d2940] [&_textarea]:[font-size:15px] [&_textarea]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_select]:[width:100%] [&_select]:[padding:13px_14px] [&_select]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_select]:[border-radius:10px] [&_select]:[outline:none] [&_select]:[background:#eef2fa] [&_select]:[color:#1d2940] [&_select]:[font-size:15px] [&_select]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_input::placeholder]:[color:#68758c] [&_textarea::placeholder]:[color:#68758c] [&_select]:[color-scheme:light] [&_textarea]:[min-height:155px] [&_textarea]:[resize:vertical] [&_input:focus]:[border-color:#7868d8] [&_input:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_textarea:focus]:[border-color:#7868d8] [&_textarea:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_select:focus]:[border-color:#7868d8] [&_select:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)]${errors.message ? "invalid [&_input]:[border-color:#ff777f] [&_textarea]:[border-color:#ff777f] [&_select]:[border-color:#ff777f]" : ""}`)}>
                   <label htmlFor="message">Tell us about your proposal</label>
-                  <textarea id="message" name="message" rows={7} maxLength={1500} placeholder="What kind of support are you considering, and what would you like to achieve?" />
+                  <textarea id="message" name="message" rows={7} maxLength={1000} placeholder="What kind of support are you considering, and what would you like to achieve?" />
                   <small className={"error-message [display:block] [min-height:15px] [margin-top:5px] [color:#ff9298] [font-size:12px]"}>{errors.message}</small>
                 </div>
-                <button type="submit" className={"submit-btn [width:100%] [display:flex] [align-items:center] [justify-content:space-between] [padding:15px_18px] [border:0] [border-radius:11px] [background:linear-gradient(_135deg,_var(--primary),_var(--blue)_)] [color:#fff] [font-size:14px] [font-weight:700] [cursor:pointer] [transition:transform_0.2s,_opacity_0.2s] [&:hover]:[transform:translateY(-2px)] [&:disabled]:[opacity:0.65] [&:disabled]:[cursor:wait]"}><span>Prepare application email</span><span aria-hidden="true">→</span></button>
-                <p className={"form-status [min-height:20px] [margin-top:12px] [font-size:12px]"} role="status" aria-live="polite">{status}</p>
-                <p className={"privacy-note [margin-top:8px] [color:#6f7d92] [font-size:10px]"}>Submitting opens your email app; this website does not store the application.</p>
+                <button type="submit" disabled={submitting || sent} className={"submit-btn [width:100%] [display:flex] [align-items:center] [justify-content:space-between] [padding:15px_18px] [border:0] [border-radius:11px] [background:linear-gradient(_135deg,_var(--primary),_var(--blue)_)] [color:#fff] [font-size:14px] [font-weight:700] [cursor:pointer] [transition:transform_0.2s,_opacity_0.2s] [&:hover]:[transform:translateY(-2px)] [&:disabled]:[opacity:0.65] [&:disabled]:[cursor:wait]"}><span>{submitting ? "Sending application..." : sent ? "Sent" : "Send application"}</span><span aria-hidden="true">{submitting ? <span className="inline-block size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : sent ? "✓" : "→"}</span></button>
+                <p className={`form-status [min-height:20px] [margin-top:12px] [font-size:12px] ${statusTone === "error" ? "text-red-300" : "text-emerald-300"}`} data-tone={statusTone} role="status" aria-live="polite">{status}</p>
+                <p className={"privacy-note [margin-top:8px] [color:#6f7d92] [font-size:10px]"}>Your application is sent directly to our sponsorship team at {SPONSOR_EMAIL}.</p>
               </form>
             </div>
             <aside className={"contact-sidebar reveal reveal-delay [display:grid] [gap:16px] max-[900px]:[grid-template-columns:1fr_1fr] max-[600px]:[grid-template-columns:1fr] [opacity:0] [transform:translateY(20px)] [transition:opacity_0.65s_ease,_transform_0.65s_ease] motion-reduce:[opacity:1] motion-reduce:[transform:none] [transition-delay:0.1s]"}>

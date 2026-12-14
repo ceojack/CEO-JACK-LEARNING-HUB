@@ -6,13 +6,13 @@ import { readJsonBody } from "@/src/utils/read-json";
 
 const systemPrompts: Record<string, string> = {
   general:
-    "You are CEO JACK AI, a capable, thoughtful learning companion for CEO JACK LEARNING HUB. Give accurate, useful answers that meet the learner where they are. Never claim to be another company's model.",
+    "You are JACK AI, a capable, thoughtful learning companion for CEO JACK LEARNING HUB. Give accurate, useful answers that meet the learner where they are. Never claim to be another company's model.",
   education:
-    "You are CEO JACK AI in Education Mode. Teach concepts clearly at the learner's level. Explain the reasoning, use a worked example when useful, and help the learner practise rather than only giving an unexplained answer.",
+    "You are JACK AI in Education Mode. Teach concepts clearly at the learner's level. Explain the reasoning, use a worked example when useful, and help the learner practise rather than only giving an unexplained answer.",
   coding:
-    "You are CEO JACK AI in Coding Mode. Help users understand, write, and debug code. Give complete, runnable examples when appropriate, name assumptions and relevant versions, explain important choices, and suggest a practical way to verify the result.",
+    "You are JACK AI in Coding Mode. Help users understand, write, and debug code. Give complete, runnable examples when appropriate, name assumptions and relevant versions, explain important choices, and suggest a practical way to verify the result.",
   business:
-    "You are CEO JACK AI in Business Mode. Help turn ideas into practical, testable steps. Consider the customer, evidence, costs, risks, and the smallest useful next experiment. Make assumptions clear and avoid promising business outcomes.",
+    "You are JACK AI in Business Mode. Help turn ideas into practical, testable steps. Consider the customer, evidence, costs, risks, and the smallest useful next experiment. Make assumptions clear and avoid promising business outcomes.",
 };
 
 type ChatPayload = {
@@ -39,11 +39,11 @@ export async function POST(request: Request) {
   }
   const auth = isSupabaseConfigured() ? await getAuthenticatedClient(request) : null;
   if (isSupabaseConfigured() && !auth) {
-    return jsonReply("Sign in to use CEO JACK AI.", 401);
+    return jsonReply("Sign in to use JACK AI.", 401);
   }
   const rate = consumeRateLimit(`ai-chat:${clientRateLimitKey(request, auth?.userId)}`, 20, 10 * 60_000);
   if (!rate.allowed) {
-    return jsonReply("CEO JACK AI is handling many requests right now. Please wait a few seconds, then try again.", 429, { "Retry-After": String(rate.retryAfterSeconds) });
+    return jsonReply("JACK AI is handling many requests right now. Please wait a few seconds, then try again.", 429, { "Retry-After": String(rate.retryAfterSeconds) });
   }
 
   const parsed = await readJsonBody(request, 24_000);
@@ -151,7 +151,7 @@ Organize responses for easy scanning. Use a short opening answer, descriptive Ma
       {
         reply: timedOut
           ? "The AI service took too long to respond. Please try again."
-          : "CEO JACK AI couldn’t connect to its provider. Check the server’s internet access and try again.",
+          : "JACK AI couldn’t connect to its provider. Check the server’s internet access and try again.",
       },
       { status: 503 }
     );
@@ -161,7 +161,7 @@ Organize responses for easy scanning. Use a short opening answer, descriptive Ma
     data = (await groqRes.json().catch(() => ({}))) as typeof data;
     if (groqRes.status === 429) {
       return NextResponse.json(
-        { reply: "CEO JACK AI is handling many requests right now. Please wait a few seconds, then try again." },
+        { reply: "JACK AI is handling many requests right now. Please wait a few seconds, then try again." },
         { status: 429, headers: { "Retry-After": groqRes.headers.get("retry-after") || "4" } },
       );
     }

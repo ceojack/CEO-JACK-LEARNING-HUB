@@ -84,11 +84,11 @@ function SubjectContent() {
           <Link className="rounded-lg bg-violet-400/10 px-3 py-3 font-semibold text-violet-200" href={`/education?level=${level}&class=${className}`}>▤　 Education Hub</Link>
           <Link className="rounded-lg px-3 py-3 text-slate-300 hover:bg-white/5" href="/digital-skills">⌘　 Digital Skills</Link>
           <Link className="rounded-lg px-3 py-3 text-slate-300 hover:bg-white/5" href="/entrepreneurship">◈　 Entrepreneurship</Link>
-          <Link className="rounded-lg px-3 py-3 text-slate-300 hover:bg-white/5" href="/ai">✦　 CEO JACK AI</Link>
+          <Link className="rounded-lg px-3 py-3 text-slate-300 hover:bg-white/5" href="/ai">✦　 JACK AI</Link>
         </nav>
         <div className="mt-auto rounded-xl border border-white/10 bg-white/[.03] p-4 text-sm">
           <p className="font-semibold">Need a hand?</p><p className="mt-1 text-xs leading-5 text-slate-400">Ask your learning companion to explain this topic step by step.</p>
-          <Link className="mt-3 inline-block font-semibold text-violet-300" href="/ai">Open CEO JACK AI →</Link>
+          <Link className="mt-3 inline-block font-semibold text-violet-300" href="/ai">Open JACK AI →</Link>
         </div>
       </aside>
       <div className="min-h-screen md:pl-[270px]">
@@ -144,7 +144,7 @@ function SubjectContent() {
               })}
             </div>
           </section>
-          <p className="mt-8 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-5 text-slate-400">Learning activities are guided practice. If an explanation feels too easy or too difficult, ask CEO JACK AI to adjust it to your level.</p>
+          <p className="mt-8 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-5 text-slate-400">Learning activities are guided practice. If an explanation feels too easy or too difficult, ask JACK AI to adjust it to your level.</p>
         </main>
         <SiteFooter />
       </div>

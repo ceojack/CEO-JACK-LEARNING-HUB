@@ -133,7 +133,7 @@ export default function ServicesPage() {
               <article className={"support-card reveal [display:grid] [grid-template-columns:55px_1fr] [gap:20px] [align-items:start] [padding:25px] [border:1px_solid_var(--line)] [border-radius:18px] [background:rgba(255,255,255,.025)] [&_h3]:[font-family:\"Space_Grotesk\",_sans-serif] [&_h3]:[font-size:19px] [&_p]:[margin-top:5px] [&_p]:[color:var(--muted)] [&_p]:[font-size:13px] [&_a]:[display:inline-block] [&_a]:[margin-top:10px] [&_a]:[color:#dfe5f0] [&_a]:[font-size:12px] [&_a]:[font-weight:800] max-[520px]:[grid-template-columns:1fr] [opacity:0] [transform:translateY(22px)] [transition:opacity_.7s_ease,_transform_.7s_ease]"}>
                 <div className={"support-icon [width:50px] [height:50px] [display:grid] [place-items:center] [border-radius:13px] [background:rgba(99,133,255,.11)] [border:1px_solid_rgba(99,133,255,.18)] [color:#938aff] [font-size:19px]"}>✦</div>
                 <div>
-                  <h3>CEO JACK AI</h3>
+                  <h3>JACK AI</h3>
                   <p>Ask questions, clarify concepts, explore ideas and get learning guidance.</p>
                   <Link href="/ai">Explore AI →</Link>
                 </div>

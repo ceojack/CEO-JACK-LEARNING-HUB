@@ -22,6 +22,10 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 
 The publishable key is designed for browser use. Never put a Supabase secret or service-role key in a `NEXT_PUBLIC_` variable or in client code. The app uses signed-in user sessions and Postgres Row Level Security; it does not need a service-role key.
 
+## Contact form email
+
+The contact form submits to `/api/contact` and sends messages through Resend without opening the visitor’s email application. Add a server-only `RESEND_API_KEY` in `.env.local` and in the hosting provider’s production environment. The verified `ceojacklearninghub.com` sender is `CEO JACK Learning Hub <info@ceojacklearninghub.com>`; the visitor’s address is set as `Reply-To` so replies go back to them. Keep the key out of client code and never prefix it with `NEXT_PUBLIC_`.
+
 Apply these SQL files to the project using the Supabase SQL Editor or Supabase CLI, in order:
 
 - `supabase/migrations/202610310001_initial_learner_backend.sql` creates the learner profile and lesson progress tables, grants access only to authenticated users, and adds policies that scope each operation to `auth.uid()`.
@@ -52,7 +56,7 @@ Private pages verify signed claims on the server. The Next.js 16 `src/proxy.ts` 
 
 ## Other services
 
-Set `GROQ_API_KEY` to enable CEO JACK AI. AI conversation history and work plans remain on the learner's device; they are not included in Supabase persistence.
+Set `GROQ_API_KEY` to enable JACK AI. AI conversation history and work plans remain on the learner's device; they are not included in Supabase persistence.
 
 ## Checks
 

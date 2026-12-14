@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { useState, type FormEvent } from "react";
 import { SiteFooter } from "@/src/components/footer";
 import { SiteHeader } from "@/src/components/header";
 import { useReveal } from "@/src/hooks/use-reveal";
@@ -16,32 +16,68 @@ export default function ContactPage() {
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState("");
   const [status, setStatus] = useState("");
+  const [statusTone, setStatusTone] = useState<"success" | "error">("success");
+  const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [submissionId, setSubmissionId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: Record<string, string> = {};
 
-    if (name.trim().length < 2) nextErrors.name = "Enter your name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nextErrors.email = "Enter a valid email.";
+    if (name.trim().length < 2 || name.trim().length > 100) nextErrors.name = "Enter a name between 2 and 100 characters.";
+    if (email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nextErrors.email = "Enter a valid email.";
     if (!subject) nextErrors.subject = "Select a subject.";
-    if (message.trim().length < 10) nextErrors.message = "Write at least 10 characters.";
+    if (message.trim().length < 10 || message.trim().length > 1000) nextErrors.message = "Write between 10 and 1,000 characters.";
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
+      setStatusTone("error");
       setStatus("Please check the highlighted fields.");
       return;
     }
 
-    const body = [`Name: ${name.trim()}`, `Email: ${email.trim()}`, "", message.trim()].join("\n");
-    const recipient = subject === "Technical support"
-      ? SUPPORT_EMAIL
-      : subject === "Partnership"
-        ? INFO_EMAIL
-        : HELLO_EMAIL;
-    window.location.href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setStatus("Your email app should open with the message prepared.");
+    setSubmitting(true);
+    setSent(false);
+    setStatus("");
+    const idempotencyKey = submissionId ?? window.crypto.randomUUID();
+    setSubmissionId(idempotencyKey);
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          subject,
+          message: message.trim(),
+          website,
+          idempotencyKey,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "We couldn’t send your message. Please try again.");
+
+      setStatusTone("success");
+      setStatus("Your message has been sent. We’ll get back to you as soon as we can.");
+      setSent(true);
+      setName("");
+      setEmail("");
+      setSubject("");
+      setMessage("");
+      setWebsite("");
+      setSubmissionId(null);
+      setErrors({});
+    } catch (error) {
+      setStatusTone("error");
+      setStatus(error instanceof Error ? error.message : "We couldn’t send your message. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -115,25 +151,29 @@ export default function ContactPage() {
                   Tell us what&apos;s
                   <span> on your mind.</span>
                 </h2>
-                <p>Complete the form and your email application will open with your message prepared.</p>
+                <p>Complete the form and send your message directly from this page. We&apos;ll reply to the email address you provide.</p>
               </div>
-              <form className={"contact-form [padding:30px] [border:1px_solid_var(--line)] [border-radius:22px] [background:linear-gradient(_145deg,_rgba(255,_255,_255,_0.045),_rgba(255,_255,_255,_0.012)_)] [box-shadow:var(--shadow)] max-[600px]:[padding:22px_17px]"} noValidate onSubmit={handleSubmit}>
+              <form className={"contact-form [padding:30px] [border:1px_solid_var(--line)] [border-radius:22px] [background:linear-gradient(_145deg,_rgba(255,_255,_255,_0.045),_rgba(255,_255,_255,_0.012)_)] [box-shadow:var(--shadow)] max-[600px]:[padding:22px_17px]"} noValidate onSubmit={(event) => void handleSubmit(event)} aria-busy={submitting}>
+                <div className="absolute -left-[10000px] h-px w-px overflow-hidden" aria-hidden="true">
+                  <label htmlFor="website">Leave this field empty</label>
+                  <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
+                </div>
                 <div className={"contact-form-heading [display:flex] [align-items:center] [gap:12px] [margin-bottom:22px] [padding:0_0_17px] [border-bottom:1px_solid_rgba(255,_255,_255,_.09)] [&_>_span]:[display:grid] [&_>_span]:[width:40px] [&_>_span]:[height:40px] [&_>_span]:[flex:0_0_40px] [&_>_span]:[place-items:center] [&_>_span]:[border:1px_solid_rgba(129,_120,_255,_.22)] [&_>_span]:[border-radius:12px] [&_>_span]:[background:rgba(129,_120,_255,_.1)] [&_>_span]:[color:#a9a1ff] [&_>_span]:[font-size:17px] [&_div]:[display:grid] [&_div]:[gap:3px] [&_strong]:[color:#f4f6ff] [&_strong]:[font-size:14px] [&_small]:[color:#c1cbe0] [&_small]:[font-size:12px] [&_small]:[line-height:1.5]"}><span aria-hidden="true">✉</span><div><strong>Contact form</strong><small>Share your details and tell us how we can help.</small></div></div>
                 <div className={"form-row [display:grid] [grid-template-columns:1fr_1fr] [gap:16px] max-[600px]:[grid-template-columns:1fr] max-[600px]:[gap:0]"}>
                   <div className={(`form-group [min-width:0] [margin-bottom:19px] [&_label]:[display:block] [&_label]:[margin-bottom:8px] [&_label]:[color:#eef2fb] [&_label]:[font-size:14px] [&_label]:[font-weight:600] [&_input]:[width:100%] [&_input]:[padding:13px_14px] [&_input]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_input]:[border-radius:10px] [&_input]:[outline:none] [&_input]:[background:#eef2fa] [&_input]:[color:#1d2940] [&_input]:[font-size:15px] [&_input]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_textarea]:[width:100%] [&_textarea]:[padding:13px_14px] [&_textarea]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_textarea]:[border-radius:10px] [&_textarea]:[outline:none] [&_textarea]:[background:#eef2fa] [&_textarea]:[color:#1d2940] [&_textarea]:[font-size:15px] [&_textarea]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_select]:[width:100%] [&_select]:[padding:13px_14px] [&_select]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_select]:[border-radius:10px] [&_select]:[outline:none] [&_select]:[background:#eef2fa] [&_select]:[color:#1d2940] [&_select]:[font-size:15px] [&_select]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_input::placeholder]:[color:#68758c] [&_textarea::placeholder]:[color:#68758c] [&_select]:[color-scheme:light] [&_textarea]:[min-height:155px] [&_textarea]:[resize:vertical] [&_input:focus]:[border-color:#7868d8] [&_input:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_textarea:focus]:[border-color:#7868d8] [&_textarea:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_select:focus]:[border-color:#7868d8] [&_select:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)]${errors.name ? "invalid [&_input]:[border-color:#ff777f] [&_textarea]:[border-color:#ff777f] [&_select]:[border-color:#ff777f]" : ""}`)}>
                     <label htmlFor="name">Your name</label>
-                    <input id="name" name="name" type="text" placeholder="Enter your name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+                    <input id="name" name="name" type="text" placeholder="Enter your name" autoComplete="name" value={name} onChange={(event) => { setName(event.target.value); setSubmissionId(null); setStatus(""); setSent(false); }} />
                     <small className={"error-message [display:block] [min-height:15px] [margin-top:5px] [color:#ff9298] [font-size:12px]"}>{errors.name}</small>
                   </div>
                   <div className={(`form-group [min-width:0] [margin-bottom:19px] [&_label]:[display:block] [&_label]:[margin-bottom:8px] [&_label]:[color:#eef2fb] [&_label]:[font-size:14px] [&_label]:[font-weight:600] [&_input]:[width:100%] [&_input]:[padding:13px_14px] [&_input]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_input]:[border-radius:10px] [&_input]:[outline:none] [&_input]:[background:#eef2fa] [&_input]:[color:#1d2940] [&_input]:[font-size:15px] [&_input]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_textarea]:[width:100%] [&_textarea]:[padding:13px_14px] [&_textarea]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_textarea]:[border-radius:10px] [&_textarea]:[outline:none] [&_textarea]:[background:#eef2fa] [&_textarea]:[color:#1d2940] [&_textarea]:[font-size:15px] [&_textarea]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_select]:[width:100%] [&_select]:[padding:13px_14px] [&_select]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_select]:[border-radius:10px] [&_select]:[outline:none] [&_select]:[background:#eef2fa] [&_select]:[color:#1d2940] [&_select]:[font-size:15px] [&_select]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_input::placeholder]:[color:#68758c] [&_textarea::placeholder]:[color:#68758c] [&_select]:[color-scheme:light] [&_textarea]:[min-height:155px] [&_textarea]:[resize:vertical] [&_input:focus]:[border-color:#7868d8] [&_input:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_textarea:focus]:[border-color:#7868d8] [&_textarea:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_select:focus]:[border-color:#7868d8] [&_select:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)]${errors.email ? "invalid [&_input]:[border-color:#ff777f] [&_textarea]:[border-color:#ff777f] [&_select]:[border-color:#ff777f]" : ""}`)}>
                     <label htmlFor="email">Email address</label>
-                    <input id="email" name="email" type="email" placeholder="example@gmail.com" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+                    <input id="email" name="email" type="email" placeholder="example@gmail.com" autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setSubmissionId(null); setStatus(""); setSent(false); }} />
                     <small className={"error-message [display:block] [min-height:15px] [margin-top:5px] [color:#ff9298] [font-size:12px]"}>{errors.email}</small>
                   </div>
                 </div>
                 <div className={(`form-group [min-width:0] [margin-bottom:19px] [&_label]:[display:block] [&_label]:[margin-bottom:8px] [&_label]:[color:#eef2fb] [&_label]:[font-size:14px] [&_label]:[font-weight:600] [&_input]:[width:100%] [&_input]:[padding:13px_14px] [&_input]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_input]:[border-radius:10px] [&_input]:[outline:none] [&_input]:[background:#eef2fa] [&_input]:[color:#1d2940] [&_input]:[font-size:15px] [&_input]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_textarea]:[width:100%] [&_textarea]:[padding:13px_14px] [&_textarea]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_textarea]:[border-radius:10px] [&_textarea]:[outline:none] [&_textarea]:[background:#eef2fa] [&_textarea]:[color:#1d2940] [&_textarea]:[font-size:15px] [&_textarea]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_select]:[width:100%] [&_select]:[padding:13px_14px] [&_select]:[border:1px_solid_rgba(174,_190,_225,_0.34)] [&_select]:[border-radius:10px] [&_select]:[outline:none] [&_select]:[background:#eef2fa] [&_select]:[color:#1d2940] [&_select]:[font-size:15px] [&_select]:[transition:border-color_0.2s,_box-shadow_0.2s] [&_input::placeholder]:[color:#68758c] [&_textarea::placeholder]:[color:#68758c] [&_select]:[color-scheme:light] [&_textarea]:[min-height:155px] [&_textarea]:[resize:vertical] [&_input:focus]:[border-color:#7868d8] [&_input:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_textarea:focus]:[border-color:#7868d8] [&_textarea:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)] [&_select:focus]:[border-color:#7868d8] [&_select:focus]:[box-shadow:0_0_0_3px_rgba(99,_133,_255,_0.2)]${errors.subject ? "invalid [&_input]:[border-color:#ff777f] [&_textarea]:[border-color:#ff777f] [&_select]:[border-color:#ff777f]" : ""}`)}>
                   <label htmlFor="subject">What is this about?</label>
-                  <select id="subject" name="subject" value={subject} onChange={(event) => setSubject(event.target.value)}>
+                  <select id="subject" name="subject" value={subject} onChange={(event) => { setSubject(event.target.value); setSubmissionId(null); setStatus(""); setSent(false); }}>
                     <option value="">Select a subject</option>
                     <option value="General question">General question</option>
                     <option value="Technical support">Technical support</option>
@@ -148,14 +188,14 @@ export default function ContactPage() {
                     <label htmlFor="message">Your message</label>
                     <span>{message.length} / 1000</span>
                   </div>
-                  <textarea id="message" name="message" rows={7} maxLength={1000} placeholder="Tell us how we can help..." value={message} onChange={(event) => setMessage(event.target.value)} />
+                  <textarea id="message" name="message" rows={7} maxLength={1000} placeholder="Tell us how we can help..." value={message} onChange={(event) => { setMessage(event.target.value); setSubmissionId(null); setStatus(""); setSent(false); }} />
                   <small className={"error-message [display:block] [min-height:15px] [margin-top:5px] [color:#ff9298] [font-size:12px]"}>{errors.message}</small>
                 </div>
-                <button type="submit" className={"submit-btn [width:100%] [display:flex] [align-items:center] [justify-content:space-between] [padding:15px_18px] [border:0] [border-radius:11px] [background:linear-gradient(_135deg,_var(--primary),_var(--blue)_)] [color:#fff] [font-size:14px] [font-weight:700] [cursor:pointer] [transition:transform_0.2s,_opacity_0.2s] [&:hover]:[transform:translateY(-2px)] [&:disabled]:[opacity:0.65] [&:disabled]:[cursor:wait]"}>
-                  <span>Prepare email</span>
-                  <span aria-hidden="true">→</span>
+                <button type="submit" disabled={submitting || sent} className={"submit-btn [width:100%] [display:flex] [align-items:center] [justify-content:space-between] [padding:15px_18px] [border:0] [border-radius:11px] [background:linear-gradient(_135deg,_var(--primary),_var(--blue)_)] [color:#fff] [font-size:14px] [font-weight:700] [cursor:pointer] [transition:transform_0.2s,_opacity_0.2s] [&:hover]:[transform:translateY(-2px)] [&:disabled]:[opacity:0.65] [&:disabled]:[cursor:wait]"}>
+                  <span>{submitting ? "Sending message..." : sent ? "Sent" : "Send message"}</span>
+                  <span aria-hidden="true">{submitting ? <span className="inline-block size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : sent ? "✓" : "→"}</span>
                 </button>
-                <p className={"form-status [min-height:20px] [margin-top:12px] [font-size:12px]"} role="status" aria-live="polite">{status}</p>
+                <p className={`form-status [min-height:20px] [margin-top:12px] [font-size:12px] ${statusTone === "error" ? "text-red-300" : "text-emerald-300"}`} data-tone={statusTone} role="status" aria-live="polite">{status}</p>
                 <p className={"privacy-note [margin-top:8px] [color:#6f7d92] [font-size:10px]"}>Please don&apos;t include passwords or other sensitive information.</p>
               </form>
             </div>

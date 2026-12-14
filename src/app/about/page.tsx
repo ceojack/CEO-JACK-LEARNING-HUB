@@ -18,13 +18,13 @@ export default function AboutPage() {
         <section className={"about-hero section [min-height:calc(100vh_-_76px)] [display:flex] [align-items:center] [padding:105px_0] max-[780px]:[padding-top:60px] max-[780px]:[padding:78px_0]"}>
           <div className={"container about-hero-grid [width:min(calc(100%_-_40px),_var(--container))] [margin:auto] max-[780px]:[width:min(_calc(100%_-_28px),_var(--container)_)] [display:grid] [grid-template-columns:0.95fr_1.05fr] [align-items:center] [gap:70px] max-[1000px]:[grid-template-columns:1fr] max-[1000px]:[gap:50px]"}>
             <div className={"hero-copy reveal [max-width:620px] [&_h1]:[margin-top:17px] [&_h1]:[font-family:\"Space_Grotesk\",_sans-serif] [&_h1]:[font-size:clamp(52px,_6.4vw,_82px)] [&_h1]:[line-height:0.96] [&_h1]:[letter-spacing:-0.06em] max-[1000px]:[max-width:720px] max-[780px]:[&_h1]:[font-size:clamp(_52px,_14vw,_78px_)] [opacity:0] [transform:translateY(22px)] [transition:opacity_0.7s_ease,_transform_0.7s_ease]"}>
-              <span className={"section-label [color:#aeb8cd] [font-size:11px] [font-weight:800] [letter-spacing:0.18em]"}>ABOUT CEO JACK</span>
+              <span className={"section-label [color:#aeb8cd] [font-size:11px] [font-weight:800] [letter-spacing:0.18em]"}>ABOUT CEO JACK LEARNING HUB</span>
               <h1>
-                Built for people
-                <span className="block text-violet-300">building their future.</span>
+                About CEO JACK
+                <span className="block text-violet-300">Learning Hub</span>
               </h1>
               <p className={"hero-lead [margin-top:27px] [color:#aeb9cb] [font-size:18px] [line-height:1.75] [&_strong]:[color:#f0f3fa] max-[780px]:[font-size:16px]"}>
-                CEO JACK LEARNING HUB is a connected learning platform built around one simple philosophy:{" "}
+                A connected learning platform for education, digital skills and entrepreneurship, built around one simple philosophy:{" "}
                 <strong>Learn. Create. Develop.</strong>
               </p>
               <p className={"hero-support [max-width:560px] [margin-top:13px] [color:#7f8da4] [font-size:14px] [line-height:1.75]"}>
@@ -244,12 +244,12 @@ export default function AboutPage() {
           <div className={"container ai-role-panel reveal [width:min(calc(100%_-_40px),_var(--container))] [margin:auto] max-[780px]:[width:min(_calc(100%_-_28px),_var(--container)_)] [min-height:190px] [padding:32px_38px] [display:grid] [grid-template-columns:auto_1fr_auto] [align-items:center] [gap:25px] [border:1px_solid_rgba(99,_133,_255,_0.22)] [border-radius:25px] [background:linear-gradient(_135deg,_rgba(99,_133,_255,_0.12),_rgba(255,_255,_255,_0.025)_)] max-[1000px]:[grid-template-columns:auto_1fr] max-[780px]:[grid-template-columns:1fr] max-[780px]:[padding:30px] [opacity:0] [transform:translateY(22px)] [transition:opacity_0.7s_ease,_transform_0.7s_ease]"}>
             <div className={"ai-role-icon [width:58px] [height:58px] [display:grid] [place-items:center] [border-radius:16px] [background:linear-gradient(_135deg,_var(--primary),_var(--primary2)_)] [font-size:25px]"}>✦</div>
             <div className={"ai-role-copy [&_h2]:[margin-top:12px] [&_h2]:[font-family:\"Space_Grotesk\",_sans-serif] [&_h2]:[font-size:30px] [&_h2]:[line-height:1.03] [&_h2]:[letter-spacing:-0.045em] [&_p]:[max-width:620px] [&_p]:[margin-top:7px] [&_p]:[color:var(--muted)] [&_p]:[font-size:13px]"}>
-              <span className={"section-label [color:#aeb8cd] [font-size:11px] [font-weight:800] [letter-spacing:0.18em]"}>CEO JACK AI</span>
+              <span className={"section-label [color:#aeb8cd] [font-size:11px] [font-weight:800] [letter-spacing:0.18em]"}>JACK AI</span>
               <h2>A companion across the journey.</h2>
-              <p>CEO JACK AI can help learners understand concepts, ask questions, explore ideas and get guidance while they move through the platform.</p>
+              <p>JACK AI can help learners understand concepts, ask questions, explore ideas and get guidance while they move through the platform.</p>
             </div>
             <Link href="/ai" className={"btn btn-light [display:inline-flex] [align-items:center] [justify-content:center] [gap:11px] [border-radius:12px] [font-weight:700] [transition:0.2s] [&:hover]:[transform:translateY(-2px)] [min-height:50px] [padding:0_20px] max-[1000px]:[grid-column:2] max-[1000px]:[justify-self:start] max-[780px]:[flex:1] max-[780px]:[grid-column:auto] max-[780px]:[justify-self:start] max-[560px]:[width:100%] [color:#0d1427] [background:#fff]"}>
-              Explore CEO JACK AI →
+              Explore JACK AI →
             </Link>
           </div>
         </section>

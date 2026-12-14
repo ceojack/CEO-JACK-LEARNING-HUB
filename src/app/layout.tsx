@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Script from "next/script";
 import { ScrollToTop } from "@/src/components/scroll-to-top";
 import { CookieConsent } from "@/src/components/cookie-consent";
+import { CursorEffects } from "@/src/components/cursor-effects";
 import { SOCIAL_URLS } from "@/src/components/social-links";
 import "./globals.css";
 import { GoogleAnalytics } from '@next/third-parties/google'
@@ -11,6 +11,7 @@ import { GoogleAnalytics } from '@next/third-parties/google'
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
+  "@id": "https://ceojacklearninghub.com/#organization",
   name: "CEO JACK Learning Hub",
   url: "https://ceojacklearninghub.com",
   logo: "https://ceojacklearninghub.com/assets/images/logo1.webp",
@@ -149,15 +150,17 @@ export default function RootLayout({
           <ScrollToTop />
         </Suspense>
         {children}
+        <CursorEffects />
         {/* Keep JSON-LD out of <head>, where AdSense may mutate script nodes before hydration. */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
         <CookieConsent />
-        <Script
+        {/* Use a native async tag here: Next Script adds data-nscript, which AdSense flags. */}
+        <script
+          async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3891995236976645"
-          strategy="afterInteractive"
           crossOrigin="anonymous"
         />
       </body>

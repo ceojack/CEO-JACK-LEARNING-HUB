@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAuthenticatedUser } from "@/src/utils/supabase/require-auth";
 
 export const metadata: Metadata = {
   title: "Education Hub",
@@ -6,6 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/education" },
 };
 
-export default function EducationLayout({ children }: { children: React.ReactNode }) {
+export default async function EducationLayout({ children }: { children: React.ReactNode }) {
+  await requireAuthenticatedUser("/education");
   return children;
 }

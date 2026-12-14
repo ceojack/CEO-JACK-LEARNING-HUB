@@ -131,7 +131,7 @@ export default function EducationPage() {
           <Link href="/education" className={"nav-link active [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#fff] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white] [border:1.5px_solid_var(--primary)] [background:rgba(155,123,255,.14)] [box-shadow:none] [border-color:rgba(155,123,255,.45)]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>▤</span>Education Hub</Link>
           <Link href="/digital-skills" className={"nav-link [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#aebbd0] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>&lt;/&gt;</span>Digital Skills</Link>
           <Link href="/entrepreneurship" className={"nav-link [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#aebbd0] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>◈</span>Entrepreneurship</Link>
-          <Link href="/ai" className={"nav-link [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#aebbd0] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>✦</span>CEO JACK AI<span className={"ai-tag [margin-left:auto] [font-size:8px] [background:#2e6b65] [padding:4px_6px] [border-radius:5px] [color:white]"}>AI</span></Link>
+          <Link href="/ai" className={"nav-link [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#aebbd0] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>✦</span>JACK AI<span className={"ai-tag [margin-left:auto] [font-size:8px] [background:#2e6b65] [padding:4px_6px] [border-radius:5px] [color:white]"}>AI</span></Link>
         </nav>
         <div className={"sidebar-bottom [margin-top:auto] [padding-top:30px]"}>
           <ThemeControl compact />
@@ -282,9 +282,9 @@ export default function EducationPage() {
             <div className={"ai-banner-copy [flex:1] [&_>_span]:[color:var(--primary)] [&_>_span]:[font-size:8px] [&_>_span]:[letter-spacing:1.2px] [&_>_span]:[font-weight:700] [&_h2]:[font-family:'Space_Grotesk',_sans-serif] [&_h2]:[font-size:16px] [&_h2]:[margin:5px_0] [&_p]:[color:#727f97] [&_p]:[font-size:10px] [&_p]:[line-height:1.6] max-[600px]:[width:calc(100%_-_62px)] max-[600px]:[flex:none]"}>
               <span>YOUR PERSONAL LEARNING COMPANION</span>
               <h2>Confused about a topic?</h2>
-              <p>Ask CEO JACK AI to explain difficult concepts, provide examples, and help you practice.</p>
+              <p>Ask JACK AI to explain difficult concepts, provide examples, and help you practice.</p>
             </div>
-            <Link href="/ai" className={"ai-banner-button [background:var(--primary)] [color:white] [padding:12px_15px] [border-radius:9px] [font-size:10px] [font-weight:700] [white-space:nowrap] max-[600px]:[width:100%] max-[600px]:[text-align:center]"}>Ask CEO JACK AI →</Link>
+            <Link href="/ai" className={"ai-banner-button [background:var(--primary)] [color:white] [padding:12px_15px] [border-radius:9px] [font-size:10px] [font-weight:700] [white-space:nowrap] max-[600px]:[width:100%] max-[600px]:[text-align:center]"}>Ask JACK AI →</Link>
           </section>
         </div>
       </main>

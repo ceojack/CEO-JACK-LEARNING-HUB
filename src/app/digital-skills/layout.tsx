@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireAuthenticatedUser } from "@/src/utils/supabase/require-auth";
 
 export const metadata: Metadata = {
   title: "Digital Skills Hub",
@@ -6,6 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/digital-skills" },
 };
 
-export default function DigitalSkillsLayout({ children }: { children: React.ReactNode }) {
+export default async function DigitalSkillsLayout({ children }: { children: React.ReactNode }) {
+  await requireAuthenticatedUser("/digital-skills");
   return children;
 }

@@ -8,7 +8,7 @@ const quickLinks = [
   { label: "Education", href: "/education" },
   { label: "Digital Skills", href: "/digital-skills" },
   { label: "Entrepreneurship", href: "/entrepreneurship" },
-  { label: "CEO JACK AI", href: "/ai" },
+  { label: "JACK AI", href: "/ai" },
   { label: "Services", href: "/services" },
   { label: "How It Works", href: "/how-it-works" },
   { label: "Blog", href: "/blog" },

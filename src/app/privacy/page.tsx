@@ -29,7 +29,7 @@ export default function PrivacyPage() {
               <li><strong>AI companion:</strong> if live AI service is enabled, the message you send and up to the ten most recent chat messages may be sent to our server and then to Groq to generate a reply. Avoid sharing personal, sensitive or confidential information.</li>
               <li><strong>AI chat history and work plans:</strong> recent conversations and your current work plan are saved in local browser storage on the device you use. They are not synced to an account and remain there until you delete them or clear that browser’s site data.</li>
               <li><strong>Voice input:</strong> dictation uses speech recognition provided by your browser or device. Its handling of audio or speech data is governed by that provider’s privacy terms.</li>
-              <li><strong>Contact:</strong> the contact form prepares an email in your device’s mail application. The website does not submit or store that message itself.</li>
+              <li><strong>Contact:</strong> when you submit the contact form, your name, email address, subject and message are sent to CEO JACK LEARNING HUB through Resend so we can respond. Contact messages are delivered to the relevant support or general enquiries inbox and are not stored in the Learning Hub database. Do not include passwords or other sensitive information.</li>
             </ul>
           </section>
           <section aria-labelledby="privacy-purpose">
@@ -38,7 +38,7 @@ export default function PrivacyPage() {
           </section>
           <section aria-labelledby="privacy-storage">
             <h2 id="privacy-storage">4. Storage, providers and retention</h2>
-            <p>When Supabase is configured, Supabase Auth processes account credentials and the Learning Hub database stores your profile and lesson progress. Supabase may process this information on our behalf under its service terms. When Supabase is not configured, profile and lesson details use this browser’s local storage. AI conversation history and work plans remain in local storage in either mode. If live AI is enabled, your prompt is sent to our server and Groq to generate a reply. Website hosting may also process basic technical information needed to deliver and protect the service. Contact us to request account-data access or deletion; self-service account deletion and data export are not yet available.</p>
+            <p>When Supabase is configured, Supabase Auth processes account credentials and the Learning Hub database stores your profile and lesson progress. Supabase may process this information on our behalf under its service terms. When Supabase is not configured, profile and lesson details use this browser’s local storage. AI conversation history and work plans remain in local storage in either mode. If live AI is enabled, your prompt is sent to our server and Groq to generate a reply. Contact form submissions are sent through Resend and delivered to our relevant email inbox; the Learning Hub does not save them to its database. Messages may remain in the receiving inbox and email provider systems as part of ordinary email handling. Website hosting may also process basic technical information needed to deliver and protect the service. Contact us to request account-data access or deletion; self-service account deletion and data export are not yet available.</p>
           </section>
           <section aria-labelledby="privacy-sharing">
             <h2 id="privacy-sharing">5. When information is shared</h2>
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
           </section>
           <section aria-labelledby="privacy-rights">
             <h2 id="privacy-rights">7. Your choices and requests</h2>
-            <p>You can delete individual AI conversations and your work plan in CEO JACK AI. In local-demo mode, clear profile and progress from your browser storage. For account profile and progress data, or to request account deletion, email <a href="mailto:support@ceojacklearninghub.com">support@ceojacklearninghub.com</a>. Under applicable law, you may request access, correction or deletion where those rights apply. We may need to verify your identity before responding. You can also raise a concern with Uganda’s Personal Data Protection Office.</p>
+            <p>You can delete individual AI conversations and your work plan in JACK AI. In local-demo mode, clear profile and progress from your browser storage. For account profile and progress data, or to request account deletion, email <a href="mailto:support@ceojacklearninghub.com">support@ceojacklearninghub.com</a>. Under applicable law, you may request access, correction or deletion where those rights apply. We may need to verify your identity before responding. You can also raise a concern with Uganda’s Personal Data Protection Office.</p>
           </section>
           <section aria-labelledby="privacy-security">
             <h2 id="privacy-security">8. Security</h2>

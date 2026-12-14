@@ -90,14 +90,14 @@ export default function HomePage() {
 
       <main>
         <section className={"learning-marquee-strip [display:flex] [width:100%] [min-height:54px] [align-items:center] [overflow:hidden] [border-block:1px_solid_var(--line)] [background:linear-gradient(90deg,_#0d1427,_var(--surface),_#0d1427)] [color:#c1c9dc] max-[780px]:[min-height:50px]"} aria-label="CEO JACK Learning Hub">
-          <div className={"learning-marquee [min-width:0] [width:100%] [overflow:hidden] [-webkit-mask-image:linear-gradient(90deg,_transparent,_#000_4%,_#000_96%,_transparent)] [mask-image:linear-gradient(90deg,_transparent,_#000_4%,_#000_96%,_transparent)] motion-reduce:[overflow-x:auto] motion-reduce:[scrollbar-width:none] motion-reduce:[-webkit-overflow-scrolling:touch] motion-reduce:[&::-webkit-scrollbar]:[display:none]"} aria-label="Learn. Create. Develop. • Education Hub • Digital Skills Hub • Entrepreneurship Hub • CEO JACK AI • Learn Today. Create Tomorrow. Develop For Life. •">
+          <div className={"learning-marquee [min-width:0] [width:100%] [overflow:hidden] [-webkit-mask-image:linear-gradient(90deg,_transparent,_#000_4%,_#000_96%,_transparent)] [mask-image:linear-gradient(90deg,_transparent,_#000_4%,_#000_96%,_transparent)] motion-reduce:[overflow-x:auto] motion-reduce:[scrollbar-width:none] motion-reduce:[-webkit-overflow-scrolling:touch] motion-reduce:[&::-webkit-scrollbar]:[display:none]"} aria-label="Learn. Create. Develop. • Education Hub • Digital Skills Hub • Entrepreneurship Hub • JACK AI • Learn Today. Create Tomorrow. Develop For Life. •">
             <div className={"learning-marquee-track [display:flex] [width:max-content] animate-marquee [will-change:transform] motion-reduce:[animation:none]"}>
               <div className={"learning-marquee-group [display:flex] [flex:0_0_auto] [align-items:center] [gap:13px] [padding:0_34px] [color:#c1c9dc] [font-size:12px] [font-weight:600] [line-height:1.3] [white-space:nowrap] max-[780px]:[gap:9px] max-[780px]:[padding-inline:24px] max-[780px]:[font-size:11px]"}>
                 <span className={"learning-marquee-lead [color:#f5f7ff] [font-weight:700]"}>Learn. Create. Develop.</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"} aria-hidden="true">•</span>
                 <span>Education Hub</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"} aria-hidden="true">•</span>
                 <span>Digital Skills Hub</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"} aria-hidden="true">•</span>
                 <span>Entrepreneurship Hub</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"} aria-hidden="true">•</span>
-                <span>CEO JACK AI</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"} aria-hidden="true">•</span>
+                <span>JACK AI</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"} aria-hidden="true">•</span>
                 <span>Learn Today. Create Tomorrow. Develop For Life.</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"} aria-hidden="true">•</span>
               </div>
               <div className={"learning-marquee-group [display:flex] [flex:0_0_auto] [align-items:center] [gap:13px] [padding:0_34px] [color:#c1c9dc] [font-size:12px] [font-weight:600] [line-height:1.3] [white-space:nowrap] max-[780px]:[gap:9px] max-[780px]:[padding-inline:24px] max-[780px]:[font-size:11px]"} aria-hidden="true">
@@ -105,7 +105,7 @@ export default function HomePage() {
                 <span>Education Hub</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"}>•</span>
                 <span>Digital Skills Hub</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"}>•</span>
                 <span>Entrepreneurship Hub</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"}>•</span>
-                <span>CEO JACK AI</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"}>•</span>
+                <span>JACK AI</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"}>•</span>
                 <span>Learn Today. Create Tomorrow. Develop For Life.</span><span className={"learning-marquee-separator [color:#819aff] [font-size:15px] max-[780px]:[font-size:13px]"}>•</span>
               </div>
             </div>
@@ -115,11 +115,12 @@ export default function HomePage() {
         <section className={"hero section relative isolate overflow-hidden [min-height:calc(100vh_-_76px)] [display:flex] [align-items:center] [padding-top:80px] [&_h1]:[font-family:\"Space_Grotesk\",_sans-serif] [&_h1]:[font-size:clamp(58px,_7.2vw,_96px)] [&_h1]:[line-height:.91] [&_h1]:[letter-spacing:-.065em] [&_h1]:[margin-bottom:27px] max-[780px]:[padding-top:65px] max-[780px]:[&_h1]:[font-size:clamp(55px,_16vw,_82px)] max-[768px]:[min-height:0] max-[768px]:[padding:50px_0_64px] max-[768px]:[&_h1]:[font-size:clamp(48px,_12vw,_76px)] max-[768px]:[&_h1]:[overflow-wrap:anywhere] max-[320px]:[padding:40px_0_52px] max-[320px]:[&_h1]:[font-size:48px] max-[320px]:[&_h1]:[letter-spacing:-.07em] [padding:105px_0] max-[780px]:[padding:78px_0]"} id="home">
           {/* The custom hero banner stays visible behind a contrast gradient. */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+            {/* The hero artwork is constrained by the responsive hero layout on desktop. */}
             <Image
               src="/assets/images/hero-banner.png"
               alt=""
               fill
-              sizes="100vw"
+              sizes="(max-width: 768px) 100vw, 60vw"
               preload
               className="object-cover object-center max-[768px]:object-[58%_center]"
             />
@@ -259,10 +260,10 @@ export default function HomePage() {
           <div className={"container [width:min(calc(100%_-_40px),_var(--container))] [margin-inline:auto] max-[780px]:[width:min(_calc(100%_-_28px),_var(--container)_)] max-[1024px]:[min-width:0] max-[768px]:[width:min(calc(100%_-_32px),_var(--container))] max-[320px]:[width:calc(100%_-_24px)]"}>
             <div className={"ai-panel reveal [min-height:390px] [padding:60px] [display:grid] [grid-template-columns:1fr_.7fr] [align-items:center] [overflow:hidden] [border-radius:30px] [border:1px_solid_rgba(99,133,255,.22)] [background:radial-gradient(_circle_at_75%_45%,_rgba(99,133,255,.18),_transparent_28%_),_linear-gradient(_135deg,_#121b36,_#0d1429_)] max-[1000px]:[grid-template-columns:1fr_.5fr] max-[780px]:[grid-template-columns:1fr] max-[780px]:[padding:42px_28px] [opacity:0] [transform:translateY(22px)] [transition:opacity_.7s_ease,_transform_.7s_ease]"}>
               <div className={"ai-copy [&_h2]:[margin-top:12px] [&_h2]:[font-family:\"Space_Grotesk\",_sans-serif] [&_h2]:[font-size:clamp(36px,_4.5vw,_58px)] [&_h2]:[line-height:1.03] [&_h2]:[letter-spacing:-.045em] [max-width:570px] [&_p]:[max-width:530px] [&_p]:[margin:18px_0_28px] [&_p]:[color:var(--muted)] max-[560px]:[&_h2]:[font-size:36px] max-[320px]:[&_h2]:[font-size:31px]"}>
-                <span className={"section-label [color:#aeb8cd] [font-size:11px] [font-weight:800] [letter-spacing:.18em] max-[320px]:[font-size:9px] max-[320px]:[letter-spacing:.12em]"}>MEET CEO JACK AI</span>
+                <span className={"section-label [color:#aeb8cd] [font-size:11px] [font-weight:800] [letter-spacing:.18em] max-[320px]:[font-size:9px] max-[320px]:[letter-spacing:.12em]"}>MEET JACK AI</span>
                 <h2>Stuck? Ask.<br />Curious? Explore.</h2>
-                <p>CEO JACK AI is your learning companion. Ask questions, get explanations, explore ideas and receive help while you learn.</p>
-                <Link href="/ai" className={"btn btn-light [display:inline-flex] [align-items:center] [justify-content:center] [gap:12px] [border-radius:12px] [font-weight:700] [transition:transform_.2s_ease,_box-shadow_.2s_ease,_background_.2s_ease] [&:hover]:[transform:translateY(-2px)] [min-height:50px] [padding:0_20px] max-[560px]:[width:100%] [color:#0d1427] [background:#fff]"}>Explore CEO JACK AI →</Link>
+                <p>JACK AI is your learning companion. Ask questions, get explanations, explore ideas and receive help while you learn.</p>
+                <Link href="/ai" className={"btn btn-light [display:inline-flex] [align-items:center] [justify-content:center] [gap:12px] [border-radius:12px] [font-weight:700] [transition:transform_.2s_ease,_box-shadow_.2s_ease,_background_.2s_ease] [&:hover]:[transform:translateY(-2px)] [min-height:50px] [padding:0_20px] max-[560px]:[width:100%] [color:#0d1427] [background:#fff]"}>Explore JACK AI →</Link>
               </div>
               <div className={"ai-orb [position:relative] [width:250px] [height:250px] [justify-self:center] max-[780px]:[margin-top:30px] max-[780px]:[width:180px] max-[780px]:[height:180px]"} aria-hidden="true">
                 <div className={"orb-ring ring-a [position:absolute] [inset:0] [border:1px_solid_rgba(99,133,255,.35)] [border-radius:50%] [transform:rotate(55deg)_scaleY(.55)]"} /><div className={"orb-ring ring-b [position:absolute] [inset:0] [border:1px_solid_rgba(99,133,255,.35)] [border-radius:50%] [transform:rotate(-55deg)_scaleY(.55)] [border-color:rgba(155,123,255,.3)]"} /><div className={"orb-core [position:absolute] [inset:65px] [display:grid] [place-items:center] [border-radius:50%] [color:#fff] [font-size:40px] [background:radial-gradient(_circle,_#6385ff,_#2e6b65_48%,_#10182e_70%_)] [box-shadow:0_0_70px_rgba(99,133,255,.32)] max-[780px]:[inset:48px] max-[780px]:[font-size:30px]"}>✦</div>

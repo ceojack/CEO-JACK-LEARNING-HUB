@@ -26,7 +26,7 @@ export default function EntrepreneurshipPage() {
           <Link href="/education" className={"nav-link [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#aebbd0] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>▤</span>Education Hub</Link>
           <Link href="/digital-skills" className={"nav-link [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#aebbd0] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>&lt;/&gt;</span>Digital Skills</Link>
           <Link href="/entrepreneurship" className={"nav-link active [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#fff] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white] [border:1.5px_solid_var(--primary)] [background:rgba(155,123,255,.14)] [box-shadow:none] [border-color:rgba(155,123,255,.45)]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>◈</span>Entrepreneurship</Link>
-          <Link href="/ai" className={"nav-link [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#aebbd0] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>✦</span>CEO JACK AI</Link>
+          <Link href="/ai" className={"nav-link [min-height:44px] [display:flex] [align-items:center] [gap:12px] [padding:0_12px] [border-radius:10px] [color:#aebbd0] [font-size:12px] [transition:.2s] [&:hover]:[background:rgba(255,255,255,.07)] [&:hover]:[color:white]"}><span className={"nav-icon [width:20px] [text-align:center] [color:#9b7bff] [font-size:16px]"}>✦</span>JACK AI</Link>
         </nav>
         <div className="mt-auto w-full pt-6"><ThemeControl compact /></div>
       </aside>
@@ -63,7 +63,7 @@ export default function EntrepreneurshipPage() {
               <div>
                 <span className={"section-kicker [display:block] [font-size:9px] [letter-spacing:1.4px] [color:var(--primary)] [font-weight:700] [margin-bottom:7px]"}>GROWTH PATHS</span>
                 <h2>Choose a business learning path</h2>
-                <p>Explore a foundation, then use CEO JACK AI to plan a beginner-friendly activity.</p>
+                <p>Explore a foundation, then use JACK AI to plan a beginner-friendly activity.</p>
               </div>
             </div>
             <div className={"subject-grid [display:grid] [grid-template-columns:repeat(4,_minmax(0,_1fr))] [gap:13px] max-[1150px]:[grid-template-columns:repeat(3,_minmax(0,_1fr))] max-[600px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[600px]:[gap:9px] max-[1024px]:[grid-template-columns:repeat(3,_minmax(0,_1fr))] max-[768px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[320px]:[grid-template-columns:minmax(0,_1fr)]"}>

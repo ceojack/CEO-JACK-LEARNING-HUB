@@ -87,9 +87,9 @@ export async function GET(request: Request) {
 }
 
 async function getAuthenticatedNext(supabase: Awaited<ReturnType<typeof createClient>>, userId: string | undefined, email: string | undefined) {
-  if (!userId) return '/dashboard'
+  if (!userId) return '/post-signin'
   const { data } = await supabase.from('profiles').select('role, mfa_enabled').eq('id', userId).maybeSingle()
   const isAdmin = data?.role === 'admin' && isAdminEmail(email)
-  const destination = isAdmin ? '/admin' : '/dashboard'
+  const destination = isAdmin ? '/admin' : '/post-signin'
   return isAdmin || data?.mfa_enabled ? `/auth/mfa?next=${encodeURIComponent(destination)}` : destination
 }

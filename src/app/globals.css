@@ -201,16 +201,57 @@
   transform: translateY(0) !important;
 }
 
+/* A pointer-following glow and soft surface lift, limited to fine pointers. */
+.cursor-aura {
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(var(--pointer-x, -500px), var(--pointer-y, -500px), 0) translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(99, 133, 255, .13), rgba(155, 123, 255, .055) 34%, transparent 70%);
+  mix-blend-mode: screen;
+  transition: opacity 180ms ease;
+}
+
+.cursor-aura[data-active="true"] { opacity: .8; }
+
+.cursor-spotlit {
+  border-color: rgba(129, 154, 255, .5) !important;
+  box-shadow: 0 14px 36px rgba(35, 52, 92, .18), 0 0 24px rgba(99, 133, 255, .13) !important;
+  translate: 0 -3px;
+  transition: translate 170ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+html[data-theme="light"] .cursor-aura {
+  background: radial-gradient(circle, rgba(99, 112, 205, .11), rgba(140, 112, 215, .045) 35%, transparent 70%);
+  mix-blend-mode: multiply;
+}
+
+html[data-theme="light"] .cursor-spotlit {
+  border-color: rgba(85, 100, 190, .38) !important;
+  box-shadow: 0 14px 36px rgba(28, 45, 77, .12), 0 0 26px rgba(99, 112, 205, .11) !important;
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .cursor-aura { display: none; }
+  .cursor-spotlit { translate: none; }
+}
+
 /* Light theme overrides use shared tokens and common dark-surface utilities. */
 html[data-theme="light"] {
   color-scheme: light;
-  --bg: #f3f6fb;
-  --bg-soft: #eaf0f8;
-  --page: #f3f6fb;
+  --bg: #f7f9fc;
+  --bg-soft: #f0f4fa;
+  --page: #f7f9fc;
   --surface: #ffffff;
   --surface-2: #edf2f8;
-  --panel: rgba(255, 255, 255, .97);
-  --panel-light: #e7edf5;
+  --panel: rgba(255, 255, 255, .98);
+  --panel-light: #f0f4fa;
   --sidebar: #ffffff;
   --sidebar-soft: #edf2f8;
   --text: #172338;
@@ -229,10 +270,19 @@ html[data-theme="light"] {
   --dash-panel-soft: #edf2f8;
   --dash-line: rgba(31, 48, 76, .13);
   --dash-muted: #526178;
+  --primary: #4d5fd0;
+  --primary-2: #6048b8;
+  --primary2: #6048b8;
+  --blue: #3c5fc2;
+  --cyan: #3c5fc2;
+  --green: #27664c;
+  --success: #27664c;
+  --shadow: 0 18px 48px rgba(28, 45, 77, .11);
+  --shadow-card: 0 10px 28px rgba(28, 45, 77, .085);
 }
 
 html[data-theme="light"] body {
-  background: radial-gradient(ellipse at 15% 0%, rgba(99, 133, 255, .08), transparent 38%), var(--bg);
+  background: radial-gradient(ellipse at 15% 0%, rgba(99, 133, 255, .055), transparent 38%), var(--bg);
   color: var(--text);
 }
 
@@ -347,6 +397,260 @@ html[data-theme="light"] [class*="[background:"][class*="rgba(16,24,42"] {
   color: #172338 !important;
 }
 
+/* Older pages set their own fixed page backgrounds and panel gradients. Keep
+   those surfaces in step with the selected theme instead of leaving dark
+   patches behind on otherwise light pages. */
+html[data-theme="light"] .page-bg,
+html[data-theme="light"] .site-background {
+  background: #f7f9fc !important;
+}
+
+html[data-theme="light"] .page-bg::after {
+  opacity: .035 !important;
+}
+
+html[data-theme="light"] [class*="[background:#080f1e"],
+html[data-theme="light"] [class*="[background:#0d162a"],
+html[data-theme="light"] [class*="[background:#111a30"],
+html[data-theme="light"] [class*="[background:#1b2942"],
+html[data-theme="light"] [class*="[background:#1b2b3d"],
+html[data-theme="light"] [class*="[background:#1e293b"],
+html[data-theme="light"] [class*="[background:#202b45"],
+html[data-theme="light"] [class*="[background:#263449"],
+html[data-theme="light"] [class*="[background:#2b4057"],
+html[data-theme="light"] [class*="[background:linear-gradient"][class*="rgba(19,29,49"],
+html[data-theme="light"] [class*="[background:linear-gradient"][class*="rgba(20,30,52"],
+html[data-theme="light"] [class*="[background:linear-gradient"][class*="rgba(21,27,48"],
+html[data-theme="light"] [class*="[background:linear-gradient"][class*="rgba(21,31,53"],
+html[data-theme="light"] [class*="[background:linear-gradient"][class*="rgba(22,28,49"],
+html[data-theme="light"] [class*="[background:linear-gradient"][class*="rgba(22,33,59"],
+html[data-theme="light"] [class*="[background:linear-gradient"][class*="rgba(24,35,63"],
+html[data-theme="light"] [class*="[background:linear-gradient"][class*="rgba(28,39,67"],
+html[data-theme="light"] [class*="[background:linear-gradient"][class*="#151d32"],
+html[data-theme="light"] [class*="[background:linear-gradient"][class*="#1c3042"],
+html[data-theme="light"] [class*="[background:linear-gradient"][class*="#111d2b"],
+html[data-theme="light"] [class*="[background:radial-gradient"][class*="rgba(10,17,33"],
+html[data-theme="light"] [class*="[background:radial-gradient"][class*="rgba(10,17,34"] {
+  border-color: rgba(31, 48, 76, .14) !important;
+  background: #ffffff !important;
+  color: #172338 !important;
+}
+
+/* Pale blue-gray text colors were authored for dark surfaces. Convert those
+   literals to readable ink in light mode, while retaining saturated brand
+   colors for links, badges, and illustrations. */
+html[data-theme="light"] [class*="[color:#8896ad"],
+html[data-theme="light"] [class*="[color:#8996ad"],
+html[data-theme="light"] [class*="[color:#8996b0"],
+html[data-theme="light"] [class*="[color:#8997aa"],
+html[data-theme="light"] [class*="[color:#8b9bad"],
+html[data-theme="light"] [class*="[color:#8c98b2"],
+html[data-theme="light"] [class*="[color:#8c9ab0"],
+html[data-theme="light"] [class*="[color:#8c9ab1"],
+html[data-theme="light"] [class*="[color:#8d9ab1"],
+html[data-theme="light"] [class*="[color:#8e9bb2"],
+html[data-theme="light"] [class*="[color:#909db4"],
+html[data-theme="light"] [class*="[color:#929fb7"],
+html[data-theme="light"] [class*="[color:#929fba"],
+html[data-theme="light"] [class*="[color:#93a1ba"],
+html[data-theme="light"] [class*="[color:#94a1b8"],
+html[data-theme="light"] [class*="[color:#96a3b7"],
+html[data-theme="light"] [class*="[color:#97a4bc"],
+html[data-theme="light"] [class*="[color:#98a5bb"],
+html[data-theme="light"] [class*="[color:#9ba8bb"],
+html[data-theme="light"] [class*="[color:#9ba8be"],
+html[data-theme="light"] [class*="[color:#9ba9c2"],
+html[data-theme="light"] [class*="[color:#9ba9c8"],
+html[data-theme="light"] [class*="[color:#9caac1"],
+html[data-theme="light"] [class*="[color:#9eabc1"],
+html[data-theme="light"] [class*="[color:#9eacc3"],
+html[data-theme="light"] [class*="[color:#a2aec2"],
+html[data-theme="light"] [class*="[color:#a4b0c6"],
+html[data-theme="light"] [class*="[color:#a7b1c7"],
+html[data-theme="light"] [class*="[color:#a7b4c7"],
+html[data-theme="light"] [class*="[color:#aab5ca"],
+html[data-theme="light"] [class*="[color:#aab6c9"],
+html[data-theme="light"] [class*="[color:#aab6ca"],
+html[data-theme="light"] [class*="[color:#aab6d2"],
+html[data-theme="light"] [class*="[color:#aab8d1"],
+html[data-theme="light"] [class*="[color:#aeb8c8"],
+html[data-theme="light"] [class*="[color:#aeb8cd"],
+html[data-theme="light"] [class*="[color:#aeb9cb"],
+html[data-theme="light"] [class*="[color:#aeb9cd"],
+html[data-theme="light"] [class*="[color:#aeb9d2"],
+html[data-theme="light"] [class*="[color:#aebbd0"],
+html[data-theme="light"] [class*="[color:#b0bdd0"],
+html[data-theme="light"] [class*="[color:#b0bdd2"],
+html[data-theme="light"] [class*="[color:#b6c1d6"],
+html[data-theme="light"] [class*="[color:#b8c3d8"],
+html[data-theme="light"] [class*="[color:#b9c4d8"],
+html[data-theme="light"] [class*="[color:#bdc6da"],
+html[data-theme="light"] [class*="[color:#bdc8d8"],
+html[data-theme="light"] [class*="[color:#c0c9db"],
+html[data-theme="light"] [class*="[color:#c0c9dd"],
+html[data-theme="light"] [class*="[color:#c1c9dc"],
+html[data-theme="light"] [class*="[color:#c1cbd7"],
+html[data-theme="light"] [class*="[color:#c1cbe0"],
+html[data-theme="light"] [class*="[color:#c2ccda"],
+html[data-theme="light"] [class*="[color:#c4cbe0"],
+html[data-theme="light"] [class*="[color:#c4cce0"],
+html[data-theme="light"] [class*="[color:#c4cde0"],
+html[data-theme="light"] [class*="[color:#c5cce0"],
+html[data-theme="light"] [class*="[color:#c5cee0"],
+html[data-theme="light"] [class*="[color:#c7d0e1"],
+html[data-theme="light"] [class*="[color:#c7d0e3"],
+html[data-theme="light"] [class*="[color:#c8d0e2"],
+html[data-theme="light"] [class*="[color:#c9d2e4"],
+html[data-theme="light"] [class*="[color:#cdd6e6"],
+html[data-theme="light"] [class*="[color:#cfd7e7"],
+html[data-theme="light"] [class*="[color:#d5daeb"],
+html[data-theme="light"] [class*="[color:#d7dced"],
+html[data-theme="light"] [class*="[color:#d7dff3"],
+html[data-theme="light"] [class*="[color:#dce3ef"],
+html[data-theme="light"] [class*="[color:#dce4f8"],
+html[data-theme="light"] [class*="[color:#dfe5f0"],
+html[data-theme="light"] [class*="[color:#dfe5f2"],
+html[data-theme="light"] [class*="[color:#dfe7f7"],
+html[data-theme="light"] [class*="[color:#e0e6f1"],
+html[data-theme="light"] [class*="[color:#e2e7f7"],
+html[data-theme="light"] [class*="[color:#e3e8f6"],
+html[data-theme="light"] [class*="[color:#e4eaf7"],
+html[data-theme="light"] [class*="[color:#e5eaf5"],
+html[data-theme="light"] [class*="[color:#e7ebf8"],
+html[data-theme="light"] [class*="[color:#e8edf4"],
+html[data-theme="light"] [class*="[color:#e9edfa"],
+html[data-theme="light"] [class*="[color:#eaf0fb"],
+html[data-theme="light"] [class*="[color:#ecf1f8"],
+html[data-theme="light"] [class*="[color:#eef0fb"],
+html[data-theme="light"] [class*="[color:#eef2fb"],
+html[data-theme="light"] [class*="[color:#f0f3fa"],
+html[data-theme="light"] [class*="[color:#f0f3fc"],
+html[data-theme="light"] [class*="[color:#f1f3fa"],
+html[data-theme="light"] [class*="[color:#f4f6ff"],
+html[data-theme="light"] [class*="[color:#f4f7fb"],
+html[data-theme="light"] [class*="[color:#f5f7fa"],
+html[data-theme="light"] [class*="[color:#f5f7ff"] {
+  color: #334155 !important;
+}
+
+/* Give the legacy learning hubs and profile screens light cards and ink too. */
+html[data-theme="light"] .hub-journey,
+html[data-theme="light"] .class-card,
+html[data-theme="light"] .subject-card,
+html[data-theme="light"] .learning-task-card,
+html[data-theme="light"] .profile-panel,
+html[data-theme="light"] .profile-password-modal,
+html[data-theme="light"] .choice-card,
+html[data-theme="light"] .story-card,
+html[data-theme="light"] .author-photo-slot {
+  border-color: rgba(31, 48, 76, .14) !important;
+  background: #ffffff !important;
+  color: #172338 !important;
+  box-shadow: 0 12px 34px rgba(24, 42, 70, .07);
+}
+
+html[data-theme="light"] .profile-page,
+html[data-theme="light"] .workspace-shell,
+html[data-theme="light"] .hub-shell {
+  background-color: #f7f9fc !important;
+  color: #172338 !important;
+}
+
+html[data-theme="light"] .sidebar,
+html[data-theme="light"] .topbar,
+html[data-theme="light"] .profile-topbar {
+  border-color: rgba(31, 48, 76, .14) !important;
+  background: rgba(255, 255, 255, .96) !important;
+  color: #172338 !important;
+}
+
+html[data-theme="light"] .profile-page [class*="text-white"],
+html[data-theme="light"] .workspace-shell [class*="text-white"],
+html[data-theme="light"] .hub-shell [class*="text-white"] {
+  color: #172338 !important;
+}
+
+/* A soft elevation system separates white cards from the page without the
+   heavy dark shadows used in the night theme. */
+html[data-theme="light"] .overview-card,
+html[data-theme="light"] .dashboard-profile-card,
+html[data-theme="light"] .dashboard-sidebar-card,
+html[data-theme="light"] .next-lesson-card,
+html[data-theme="light"] .learning-path-card,
+html[data-theme="light"] .personalize-card,
+html[data-theme="light"] .analytics-card,
+html[data-theme="light"] .metric-card,
+html[data-theme="light"] .admin-card,
+html[data-theme="light"] .settings-card,
+html[data-theme="light"] .course-card,
+html[data-theme="light"] .blog-card,
+html[data-theme="light"] .article-card,
+html[data-theme="light"] .hub-card,
+html[data-theme="light"] .purpose-card,
+html[data-theme="light"] .choice-card,
+html[data-theme="light"] .profile-panel,
+html[data-theme="light"] .profile-password-modal,
+html[data-theme="light"] .author-photo-slot {
+  border-color: rgba(31, 48, 76, .11) !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 12px 32px rgba(28, 45, 77, .075), 0 2px 6px rgba(28, 45, 77, .035) !important;
+}
+
+html[data-theme="light"] .dashboard-sidebar-card,
+html[data-theme="light"] .choice-card,
+html[data-theme="light"] .hub-journey {
+  background: linear-gradient(145deg, #ffffff, #f8faff) !important;
+}
+
+/* Keep accent labels and links vivid enough to read against white. */
+html[data-theme="light"] [class*="[color:#a995ff"],
+html[data-theme="light"] [class*="[color:#a9a1ff"],
+html[data-theme="light"] [class*="[color:#a49bff"],
+html[data-theme="light"] [class*="[color:#a39bff"],
+html[data-theme="light"] [class*="[color:#a69aff"],
+html[data-theme="light"] [class*="[color:#a8bbff"],
+html[data-theme="light"] [class*="[color:#b8c7ff"],
+html[data-theme="light"] [class*="[color:#b9a6ff"],
+html[data-theme="light"] [class*="[color:#b9a8ff"],
+html[data-theme="light"] [class*="[color:#b9aaff"],
+html[data-theme="light"] [class*="[color:#c0b0ff"],
+html[data-theme="light"] [class*="[color:#c2b0ff"],
+html[data-theme="light"] [class*="[color:#c2b1ff"],
+html[data-theme="light"] [class*="[color:#c2b3ff"],
+html[data-theme="light"] [class*="[color:#c4b5ff"],
+html[data-theme="light"] [class*="[color:#c5b6ff"],
+html[data-theme="light"] [class*="[color:#c6b8ff"],
+html[data-theme="light"] [class*="[color:#c7b8ff"],
+html[data-theme="light"] [class*="[color:#c8c1ff"],
+html[data-theme="light"] [class*="[color:#d1c6ff"],
+html[data-theme="light"] [class*="[color:#d2c8ff"],
+html[data-theme="light"] [class*="[color:#d4c9ff"],
+html[data-theme="light"] [class*="[color:#d5caff"],
+html[data-theme="light"] [class*="[color:#d6ccff"],
+html[data-theme="light"] [class*="[color:#d9d0ff"],
+html[data-theme="light"] [class*="[color:#e2d9ff"],
+html[data-theme="light"] [class*="[color:#e7eaff"] {
+  color: #51409a !important;
+}
+
+html[data-theme="light"] .overview-icon,
+html[data-theme="light"] .path-icon,
+html[data-theme="light"] .personalize-mark,
+html[data-theme="light"] .section-kicker {
+  color: #51409a !important;
+}
+
+html[data-theme="light"] :where(.hub-card, .purpose-card, .overview-card, .learning-path-card, .next-lesson-card, .profile-panel, .course-card, .blog-card, .article-card) p,
+html[data-theme="light"] :where(.hub-card, .purpose-card, .overview-card, .learning-path-card, .next-lesson-card, .profile-panel, .course-card, .blog-card, .article-card) small {
+  color: #526178;
+}
+
+html[data-theme="light"] :where(.hub-card, .purpose-card, .overview-card, .learning-path-card, .next-lesson-card, .profile-panel, .course-card, .blog-card, .article-card) h2,
+html[data-theme="light"] :where(.hub-card, .purpose-card, .overview-card, .learning-path-card, .next-lesson-card, .profile-panel, .course-card, .blog-card, .article-card) h3,
+html[data-theme="light"] :where(.hub-card, .purpose-card, .overview-card, .learning-path-card, .next-lesson-card, .profile-panel, .course-card, .blog-card, .article-card) strong {
+  color: #172338;
+}
+
 html[data-theme="light"] [class*="[color:#fff"],
 html[data-theme="light"] [class*="[color:white"],
 html[data-theme="light"] [class*="[color:#f5f7ff"],
@@ -394,10 +698,86 @@ html[data-theme="light"] .hero:not(#home) .hero-label {
   color: #6354b8 !important;
 }
 
+/* X uses a white glyph in the shared social-links component, so give its
+   header/footer control a dark ink color and a visible button surface here. */
+html[data-theme="light"] [aria-label="CEO JACK on X"] {
+  color: #111827 !important;
+  border-color: #d5dce8 !important;
+  background: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(28, 45, 77, .12);
+}
+
+html[data-theme="light"] [aria-label="CEO JACK on X"]:hover {
+  color: #111827 !important;
+  border-color: #b7c2d3 !important;
+  background: #f4f6fa !important;
+}
+
+html[data-theme="light"] .contact-form .form-status[data-tone="success"] { color: #166534 !important; }
+html[data-theme="light"] .contact-form .form-status[data-tone="error"] { color: #b91c1c !important; }
+
 /* White text remains white on strong brand buttons. */
 html[data-theme="light"] .get-started-button,
 html[data-theme="light"] .btn-primary,
 html[data-theme="light"] [class*="bg-gradient-to-"],
 html[data-theme="light"] [class*="hero-button"] {
   color: #ffffff !important;
+}
+/* Give account-mode changes a restrained 3D card turn on desktop and mobile. */
+.auth-card-switch {
+  backface-visibility: hidden;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.auth-card-switch[data-auth-mode="signin"] {
+  animation: auth-card-enter-signin 420ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.auth-card-switch[data-auth-mode="signup"] {
+  animation: auth-card-enter-signup 420ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+@keyframes auth-card-enter-signin {
+  0% { opacity: 0; transform: perspective(1100px) rotateY(9deg) translateX(18px) scale(.985); }
+  65% { opacity: 1; transform: perspective(1100px) rotateY(-1deg) translateX(-2px) scale(1.002); }
+  100% { opacity: 1; transform: perspective(1100px) rotateY(0) translateX(0) scale(1); }
+}
+
+@keyframes auth-card-enter-signup {
+  0% { opacity: 0; transform: perspective(1100px) rotateY(-9deg) translateX(-18px) scale(.985); }
+  65% { opacity: 1; transform: perspective(1100px) rotateY(1deg) translateX(2px) scale(1.002); }
+  100% { opacity: 1; transform: perspective(1100px) rotateY(0) translateX(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card-switch[data-auth-mode="signin"],
+  .auth-card-switch[data-auth-mode="signup"] {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+.form-status[data-tone="loading"] {
+  color: #ff8296;
+  font-weight: 650;
+}
+
+.form-status[data-tone="error"] {
+  color: #ff8296;
+  font-weight: 600;
+}
+
+.form-status[data-tone="success"] {
+  color: #58d6a2;
+  font-weight: 600;
+}
+
+html[data-theme="light"] .form-status[data-tone="loading"],
+html[data-theme="light"] .form-status[data-tone="error"] {
+  color: #b4233b;
+}
+
+html[data-theme="light"] .form-status[data-tone="success"] {
+  color: #147a4a;
 }

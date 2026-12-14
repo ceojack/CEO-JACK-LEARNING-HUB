@@ -91,7 +91,7 @@ export default function LessonPage() {
           <Link href="/education" className={"active [background:#2b4057] [color:#fff]"}>▤ <span>Education Hub</span></Link>
           <Link href="/digital-skills">&lt;/&gt; <span>Digital Skills</span></Link>
           <Link href="/entrepreneurship">◈ <span>Entrepreneurship</span></Link>
-          <Link href="/ai">✦ <span>CEO JACK AI</span></Link>
+          <Link href="/ai">✦ <span>JACK AI</span></Link>
         </nav>
       </aside>
       <main className={"lesson-main [margin-left:255px] [min-height:100vh] max-[850px]:[margin-left:0]"}>
@@ -149,7 +149,7 @@ export default function LessonPage() {
             )}
             {saveError ? <p className={"progress-note [font-size:12px] [color:#8490a0] [line-height:1.5]"} role="status">{saveError}</p> : null}
           </section>
-          <div className={"lesson-foot [&_a]:[color:#367f78] [&_a]:[font-weight:700] [display:flex] [justify-content:space-between] [gap:15px] [margin:28px_0_12px] [font-size:14px] max-[560px]:[flex-direction:column]"}><Link href="/education">← Back to subjects</Link><Link href={`/ai?prompt=${encodeURIComponent("Explain equivalent fractions with another example.")}`}>Ask CEO JACK AI about this topic →</Link></div>
+          <div className={"lesson-foot [&_a]:[color:#367f78] [&_a]:[font-weight:700] [display:flex] [justify-content:space-between] [gap:15px] [margin:28px_0_12px] [font-size:14px] max-[560px]:[flex-direction:column]"}><Link href="/education">← Back to subjects</Link><Link href={`/ai?prompt=${encodeURIComponent("Explain equivalent fractions with another example.")}`}>Ask JACK AI about this topic →</Link></div>
           <p className={"progress-note [font-size:12px] [color:#8490a0] [line-height:1.5]"}>{isSupabaseConfigured() ? "Your lesson progress is saved to your account when you pass the quiz." : "Lesson completion is saved in this browser for this local demo."}</p>
         </article>
       </main>

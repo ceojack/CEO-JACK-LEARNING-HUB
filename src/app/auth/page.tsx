@@ -40,7 +40,7 @@ function AuthForm() {
     if (!userData.user) return nextPath;
     const { data: profile } = await supabase.from("profiles").select("role, mfa_enabled").eq("id", userData.user.id).maybeSingle();
     const isAdmin = profile?.role === "admin" && isAdminEmail(userData.user.email);
-    const destination = isAdmin ? "/admin" : "/dashboard";
+    const destination = isAdmin ? "/admin" : "/post-signin";
     return isAdmin || profile?.mfa_enabled ? `/auth/mfa?next=${encodeURIComponent(destination)}` : destination;
   }
 
@@ -106,11 +106,12 @@ function AuthForm() {
       return;
     }
 
-    setStatusType("");
-    setStatus("Please wait...");
+    setStatusType("loading");
+    setStatus(mode === "signin" ? "Signing in…" : "Creating your account…");
     setSignupExistingAccount(false);
     setSigninInvalidCredentials(false);
     setIsSubmitting(true);
+    let isRedirecting = false;
     try {
       const supabase = createClient();
       if (mode === "signup") {
@@ -120,13 +121,15 @@ function AuthForm() {
             password,
             options: {
               data: { full_name: fullName.trim() },
-              emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/dashboard")}`,
+              emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
             },
           }),
         );
         if (error) throw error;
         if (data.session) {
-          router.replace(await getPostLoginPath(supabase));
+          const destination = await getPostLoginPath(supabase);
+          isRedirecting = true;
+          router.replace(destination);
           router.refresh();
           return;
         }
@@ -147,7 +150,11 @@ function AuthForm() {
           console.log(error);
           throw error;
         }
-        router.replace(await getPostLoginPath(supabase));
+        const destination = await getPostLoginPath(supabase);
+        isRedirecting = true;
+        setStatusType("loading");
+        setStatus("Signing in…");
+        router.replace(destination);
         router.refresh();
       }
     } catch (error) {
@@ -176,7 +183,7 @@ function AuthForm() {
           : errorMessage
       );
     } finally {
-      setIsSubmitting(false);
+      if (!isRedirecting) setIsSubmitting(false);
     }
   }
 
@@ -187,7 +194,7 @@ function AuthForm() {
     setIsSubmitting(true);
     try {
       const supabase = createClient();
-      const authNext = "/dashboard";
+      const authNext = "/post-signin";
       const { error } = await withAuthRequestTimeout(supabase.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: `${window.location.origin}/auth/callback?mode=${mode}&next=${encodeURIComponent(authNext)}` },
@@ -222,19 +229,9 @@ function AuthForm() {
           <span aria-hidden="true">←</span> Back to Get Started
         </Link>
       </header>
-      <main className={"auth-page [width:min(calc(100%_-_64px),_1160px)] [flex:1] [margin:0_auto] [padding:65px_0] [display:grid] [grid-template-columns:minmax(0,_1fr)_minmax(380px,_.82fr)] [align-items:center] [gap:clamp(50px,_8vw,_110px)] max-[950px]:[grid-template-columns:1fr] max-[950px]:[width:min(calc(100%_-_48px),_650px)] max-[950px]:[gap:42px] max-[950px]:[padding:55px_0] max-[600px]:[width:calc(100%_-_36px)] max-[600px]:[padding:42px_0_35px] max-[600px]:[gap:32px]"}>
-        <section className={"auth-intro [max-width:620px] max-[950px]:[max-width:650px]"} aria-labelledby="intro-title">
-          <div className={"intro-content reveal animate-rise-in motion-reduce:[animation:none]"}>
-            <p className={"page-tag [display:flex] [align-items:center] [gap:10px] [margin:0_0_22px] [color:#aab6d2] [font-size:10px] [font-weight:700] [letter-spacing:.18em] [&_span]:[width:7px] [&_span]:[height:7px] [&_span]:[border-radius:50%] [&_span]:[background:var(--blue)] [&_span]:[box-shadow:0_0_12px_rgba(103,_215,_255,_.6)]"}><span /> YOUR NEXT CHAPTER</p>
-            <h1 id="intro-title" className="text-[clamp(2.5rem,5.5vw,4.5rem)] font-semibold leading-[1.02] tracking-[-.06em] text-white max-[600px]:text-[clamp(2.35rem,10vw,3.5rem)]">
-              Build your future,
-              <span className="block text-violet-300">one step at a time.</span>
-            </h1>
-            <p className={"intro-copy [max-width:510px] [margin:24px_0_0] [color:var(--muted)] [font-size:14px] [line-height:1.85] max-[600px]:[font-size:13px]"}>One account for your journey across education, digital skills, and entrepreneurship.</p>
-          </div>
-        </section>
-        <section className={"auth-section [width:100%]"} aria-label="Account access">
-          <div className={"auth-card reveal [padding:clamp(25px,_3.1vw,_38px)] [border:1px_solid_var(--line)] [border-radius:23px] [background:linear-gradient(_145deg,_rgba(21,_27,_48,_.96),_rgba(11,_15,_29,_.96)_)] [box-shadow:0_28px_85px_rgba(0,_0,_0,_.3)] [&_form]:[padding:20px] [&_form]:[border:1px_solid_rgba(156,_174,_219,_.28)] [&_form]:[border-radius:16px] [&_form]:[background:linear-gradient(145deg,_rgba(35,_48,_72,_.9),_rgba(27,_39,_62,_.86))] max-[950px]:[width:100%] max-[600px]:[padding:23px_18px] max-[600px]:[border-radius:18px] animate-rise-in motion-reduce:[animation:none]"}>
+      <main className="auth-page mx-auto flex w-[min(calc(100%-36px),520px)] flex-1 items-center justify-center py-10">
+        <section className="auth-section w-full max-w-[480px]" aria-label="Account access">
+          <div key={mode} data-auth-mode={mode} className={"auth-card auth-card-switch reveal [padding:clamp(25px,_3.1vw,_38px)] [border:1px_solid_var(--line)] [border-radius:23px] [background:linear-gradient(_145deg,_rgba(21,_27,_48,_.96),_rgba(11,_15,_29,_.96)_)] [box-shadow:0_28px_85px_rgba(0,_0,_0,_.3)] [&_form]:[padding:20px] [&_form]:[border:1px_solid_rgba(156,_174,_219,_.28)] [&_form]:[border-radius:16px] [&_form]:[background:linear-gradient(145deg,_rgba(35,_48,_72,_.9),_rgba(27,_39,_62,_.86))] max-[950px]:[width:100%] max-[600px]:[padding:23px_18px] max-[600px]:[border-radius:18px] animate-rise-in motion-reduce:[animation:none]"}>
             <div className={"auth-header [display:flex] [align-items:flex-start] [justify-content:space-between] [gap:12px] [margin-bottom:27px] [&_h2]:[margin:11px_0_7px] [&_h2]:[font:600_28px/1.15_var(--display)] [&_h2]:[letter-spacing:-.045em] [&_p]:[margin:0] [&_p]:[color:var(--muted)] [&_p]:[font-size:13px] [&_p]:[line-height:1.6] max-[600px]:[flex-direction:column] max-[600px]:[margin-bottom:23px] max-[600px]:[&_h2]:[font-size:26px]"}>
               <div>
                 <span className={"auth-label [color:var(--blue)] [font-size:9px] [font-weight:700] [letter-spacing:.16em]"}>{mode === "signup" ? "CREATE ACCOUNT" : "SIGN IN"}</span>
@@ -299,7 +296,7 @@ function AuthForm() {
                 <span aria-hidden="true">→</span>
               </button>
               {mode === "signin" ? <Link className={"forgot-password-button [display:block] [width:fit-content] [margin:12px_0_0_auto] [color:#aebdff] [font-size:11px] [font-weight:600] [&:hover]:[color:#fff]"} href="/forgot-password">Forgot your password?</Link> : null}
-              <p className={(`form-status [margin:10px_0_0] [color:var(--blue)] [font-size:11px] [line-height:1.6]${statusType}`)} role="status">{status}</p>
+              <p className="form-status mt-3 min-h-5 break-words text-xs leading-relaxed" data-tone={isSubmitting ? "loading" : statusType || "idle"} role="status" aria-live="polite" aria-busy={isSubmitting}>{status}</p>
               {signupExistingAccount && mode === "signup" ? (
                 <div className={"auth-inline-action [display:flex] [flex-wrap:wrap] [align-items:center] [justify-content:center] [gap:8px] [margin-top:10px] [color:#b8c3d8] [font-size:12px] [text-align:center] [&_button]:[min-height:38px] [&_button]:[padding:0_15px] [&_button]:[border:1px_solid_rgba(179,_161,_255,_.48)] [&_button]:[border-radius:9px] [&_button]:[background:rgba(155,_123,_255,_.15)] [&_button]:[color:#e2d9ff] [&_button]:[font:inherit] [&_button]:[font-weight:700] [&_button]:[cursor:pointer] [&_button]:[transition:background_.18s_ease,_border-color_.18s_ease,_transform_.18s_ease] [&_button:hover]:[transform:translateY(-1px)] [&_button:hover]:[border-color:#b3a1ff] [&_button:hover]:[background:rgba(155,_123,_255,_.25)] [&_button:focus-visible]:[outline:3px_solid_rgba(179,_161,_255,_.75)] [&_button:focus-visible]:[outline-offset:3px]"}>
                   <button type="button" onClick={() => router.replace(`/auth?mode=signin&next=${encodeURIComponent(nextPath)}`)}>Go to Sign In <span aria-hidden="true">→</span></button>
