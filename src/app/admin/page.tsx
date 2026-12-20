@@ -1,7 +1,7 @@
 import { AdminOverview } from "./overview-client";
 import { createClient } from "@/src/utils/supabase/server";
 
-export const metadata = { title: "Admin Overview | CEO JACK Learning Hub", robots: { index: false, follow: false } };
+export const metadata = { title: "Admin Overview | CEO JACK LEARNING HUB", robots: { index: false, follow: false } };
 export default async function AdminPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

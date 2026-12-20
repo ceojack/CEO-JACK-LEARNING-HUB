@@ -43,7 +43,7 @@ export function VerifiedMemberPublicActions({ card, isOwner }: { card: VerifiedM
 
   async function shareCard() {
     setError("");
-    const shareText = "This is an official verified member of Ceo Jack Learning Hub.";
+    const shareText = "This is an official verified member of CEO JACK LEARNING HUB.";
     try {
       if (navigator.share) {
         await navigator.share({ title: "Verified Member Card", text: shareText, url: card.qrUrl });

@@ -333,7 +333,7 @@ export default function VerifiedMemberPage() {
           <Link href="/dashboard" className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-sky-300">
             <span aria-hidden="true">←</span><span>Dashboard</span>
           </Link>
-          <Link href="/dashboard" className="flex shrink-0 items-center gap-2 text-right" aria-label="CEO JACK Learning Hub">
+          <Link href="/dashboard" className="flex shrink-0 items-center gap-2 text-right" aria-label="CEO JACK LEARNING HUB">
             <span className="grid size-8 place-items-center rounded-lg border border-sky-200/20 bg-sky-300/10 text-xs font-black text-sky-100">CJ</span>
             <span className="grid leading-tight"><strong className="text-[10px] tracking-wider">CEO JACK</strong><small className="mt-1 text-[7px] font-bold tracking-[.2em] text-slate-400">LEARNING HUB</small></span>
           </Link>
@@ -375,7 +375,7 @@ export default function VerifiedMemberPage() {
             {generated && isVerified ? <section className="grid gap-2 sm:grid-cols-2" aria-label="Member card actions">
               <button type="button" onClick={() => void downloadCard()} disabled={!qrImage} className="sm:col-span-2 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition hover:bg-blue-500 disabled:cursor-wait disabled:opacity-50">Download / Share Card</button>
               <button type="button" onClick={() => void copyCardLink()} className="min-h-11 rounded-xl border border-white/10 bg-white/[.04] px-4 text-sm font-semibold text-slate-200 transition hover:bg-white/[.08]">Copy card link</button>
-              <a href={`https://wa.me/?text=${encodeURIComponent(`I am a Verified Member of CEO JACK Learning Hub. See my card: ${qrUrl}`)}`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[.04] px-4 text-sm font-semibold text-slate-200 transition hover:bg-white/[.08]">Share on WhatsApp</a>
+              <a href={`https://wa.me/?text=${encodeURIComponent(`I am a Verified Member of CEO JACK LEARNING HUB. See my card: ${qrUrl}`)}`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[.04] px-4 text-sm font-semibold text-slate-200 transition hover:bg-white/[.08]">Share on WhatsApp</a>
               {downloadFallbackUrl ? <div className="sm:col-span-2 rounded-xl border border-amber-200/15 bg-amber-200/[.04] p-3 text-center"><p className="mb-3 text-xs text-slate-300">If the download did not start, save this image from your browser.</p><NextImage src={downloadFallbackUrl} alt="Verified member card download preview" width={1080} height={680} unoptimized className="mx-auto h-auto w-full max-w-md rounded-lg" /></div> : null}
             </section> : null}
             {generated && !isVerified ? <section className="rounded-2xl border border-amber-200/15 bg-amber-200/[.04] p-4 text-sm leading-6 text-amber-100" role="status">Your card is saved. Complete your learner profile to unlock the verified tick and active QR link.<Link href="/profile" className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-amber-100/20 px-3 text-xs font-bold text-amber-50 hover:bg-amber-100/10">Complete learner profile →</Link></section> : null}

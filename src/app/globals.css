@@ -781,3 +781,401 @@ html[data-theme="light"] .form-status[data-tone="error"] {
 html[data-theme="light"] .form-status[data-tone="success"] {
   color: #147a4a;
 }
+
+/* JACK AI workspace: coherent surfaces, readable responses, and responsive hub entry points. */
+.app-shell {
+  width: 100%;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.app-shell .sidebar {
+  background: var(--sidebar);
+  border-color: var(--border);
+}
+
+.app-shell .topbar {
+  background: color-mix(in srgb, var(--sidebar) 93%, transparent);
+  border-color: var(--border);
+}
+
+.app-shell .chat-area {
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 54%),
+    var(--bg);
+}
+
+/* Compact draggable conversation scrollbar; it appears only when the chat overflows. */
+.app-shell .ai-scroll-controls {
+  position: absolute;
+  z-index: 12;
+  top: 78px;
+  right: 5px;
+  bottom: 116px;
+  display: flex;
+  width: 27px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.app-shell .ai-scroll-controls > button {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+
+.app-shell .ai-scroll-controls > button:hover {
+  border-color: var(--accent);
+  background: var(--panel-light);
+  color: var(--text);
+}
+
+.app-shell .ai-scroll-track {
+  position: relative;
+  width: 10px;
+  min-height: 42px;
+  flex: 1 1 auto;
+  margin: 5px 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border-radius: 999px;
+  outline-offset: 4px;
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.app-shell .ai-scroll-track:active {
+  cursor: grabbing;
+}
+
+.app-shell .ai-scroll-thumb {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: block;
+  min-height: 42px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--accent) 78%, var(--muted));
+  box-shadow: 0 2px 10px rgb(0 0 0 / 22%);
+  cursor: grab;
+  touch-action: none;
+}
+
+.app-shell .ai-scroll-track:hover .ai-scroll-thumb,
+.app-shell .ai-scroll-track:focus-visible .ai-scroll-thumb {
+  background: var(--accent-2);
+}
+
+.app-shell .ai-focus-picker {
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.app-shell .ai-focus-picker select,
+.app-shell .history-search {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  outline: none;
+  background: var(--panel);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: normal;
+}
+
+.app-shell .ai-focus-picker select:focus-visible,
+.app-shell .history-search:focus-visible,
+.app-shell button:focus-visible,
+.app-shell a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-shell .history-search-wrap {
+  display: block;
+  margin: 0 4px 10px;
+}
+
+.app-shell .history-search {
+  min-height: 38px;
+  font-size: 12px;
+}
+
+.app-shell .history-search::placeholder {
+  color: var(--quiet);
+}
+
+.app-shell .history-clear-button {
+  justify-self: start;
+  margin: 0 9px 9px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-shell .history-clear-button:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.app-shell .conversation-open {
+  color: var(--text);
+}
+
+.app-shell .message {
+  max-width: 800px;
+  margin-inline: auto;
+}
+
+.app-shell .message.assistant .message-content {
+  align-items: flex-start;
+  max-width: 100%;
+}
+
+.app-shell .message.user .message-content {
+  align-items: flex-end;
+}
+
+.app-shell .message.assistant .bubble {
+  max-width: 100%;
+  color: var(--text);
+  background: transparent;
+}
+
+.app-shell .message.user .bubble {
+  max-width: min(100%, 620px);
+  padding: 10px 15px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px 18px 5px 18px;
+  background: var(--panel-light);
+}
+
+.app-shell .bubble strong,
+.app-shell .bubble h2,
+.app-shell .bubble h3,
+.app-shell .bubble h4 {
+  color: var(--text);
+}
+
+.app-shell .bubble a {
+  color: var(--accent-2);
+}
+
+.app-shell .bubble pre {
+  max-width: 100%;
+}
+
+.app-shell .ai-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.app-shell .ai-table-scroll table {
+  min-width: 440px;
+}
+
+.app-shell .ai-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 auto 22px;
+  text-align: left;
+}
+
+.app-shell .ai-hub-card {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 10px;
+  min-height: 96px;
+  padding: 14px;
+  color: var(--text);
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.app-shell .ai-hub-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
+  background: var(--panel-light);
+  box-shadow: var(--shadow-card);
+}
+
+.app-shell .ai-hub-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: var(--accent-2);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.app-shell .ai-hub-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.app-shell .ai-hub-copy strong {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.app-shell .ai-hub-copy small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.app-shell .ai-hub-arrow {
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+.app-shell .ai-quick-start-label {
+  margin: 0 0 10px;
+  color: var(--quiet);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-align: left;
+}
+
+.app-shell .composer-wrap {
+  border-color: var(--border);
+}
+
+.app-shell .composer {
+  background: var(--panel);
+  border-color: var(--border);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .12);
+}
+
+.app-shell .composer textarea {
+  color: var(--text);
+}
+
+.app-shell .composer textarea::placeholder {
+  color: var(--muted);
+}
+
+.app-shell .message-actions {
+  opacity: .9;
+}
+
+.app-shell .workplan-dialog {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.ai-page-loading {
+  display: flex;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  color: var(--muted);
+  background: var(--bg);
+  font-size: 13px;
+}
+
+.ai-page-loading span {
+  width: 17px;
+  height: 17px;
+  border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 850ms linear infinite;
+}
+
+html[data-theme="light"] .app-shell .message.user .bubble {
+  background: #eef2fa;
+  color: #172033;
+}
+
+html[data-theme="light"] .app-shell .message.assistant .bubble,
+html[data-theme="light"] .app-shell .message.assistant .bubble strong,
+html[data-theme="light"] .app-shell .message.assistant .bubble h2,
+html[data-theme="light"] .app-shell .message.assistant .bubble h3,
+html[data-theme="light"] .app-shell .message.assistant .bubble h4 {
+  color: #182238;
+}
+
+html[data-theme="light"] .app-shell .bubble pre {
+  color: #e9eef8;
+  background: #101827;
+}
+
+@media (max-width: 1100px) {
+  .app-shell .ai-focus-picker { display: none; }
+}
+
+@media (max-width: 650px) {
+  .app-shell .ai-hub-grid { grid-template-columns: 1fr; gap: 8px; }
+  .app-shell .ai-hub-card { min-height: 76px; padding: 12px; }
+  .app-shell .welcome-screen { text-align: left; }
+  .app-shell .welcome-screen > .ai-orb,
+  .app-shell .welcome-screen > .welcome-tag,
+  .app-shell .welcome-screen > h2 { text-align: left; margin-left: 0; }
+  .app-shell .welcome-screen > h2 br { display: none; }
+  .app-shell .welcome-description { margin-left: 0; }
+  .app-shell .ai-quick-start-label { margin-top: 6px; }
+}
+
+@media (max-width: 860px) {
+  .app-shell .sidebar:not(.open) { visibility: hidden; }
+  .app-shell .sidebar.open { visibility: visible; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *,
+  .app-shell *::before,
+  .app-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}

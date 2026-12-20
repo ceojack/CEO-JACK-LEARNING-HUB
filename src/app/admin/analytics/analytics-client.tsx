@@ -143,6 +143,6 @@ export function AnalyticsClient() {
     </section>
 
     {!data?.activityAvailable && !loading ? <p className="rounded-xl border border-amber-300/15 bg-amber-300/[.05] px-4 py-3 text-xs leading-5 text-amber-100">User signup data is available, but activity tracking could not be read. Confirm the daily activity table and admin read policy are applied.</p> : null}
-    <p className="text-xs leading-5 text-slate-500">These reports measure account and learning activity recorded by CEO JACK Learning Hub. They do not currently count anonymous visitors, page views, traffic sources, or device types.</p>
+    <p className="text-xs leading-5 text-slate-500">These reports measure account and learning activity recorded by CEO JACK LEARNING HUB. They do not currently count anonymous visitors, page views, traffic sources, or device types.</p>
   </section>;
 }

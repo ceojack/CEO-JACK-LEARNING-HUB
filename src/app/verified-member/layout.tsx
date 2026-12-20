@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Become a Verified Member",
-  description: "Create your CEO JACK Learning Hub verified member card.",
+  description: "Create your CEO JACK LEARNING HUB verified member card.",
   alternates: { canonical: "/verified-member" },
   robots: { index: false, follow: false },
 };

@@ -12,7 +12,7 @@ const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
   "@id": "https://ceojacklearninghub.com/#organization",
-  name: "CEO JACK Learning Hub",
+  name: "CEO JACK LEARNING HUB",
   url: "https://ceojacklearninghub.com",
   logo: "https://ceojacklearninghub.com/assets/images/logo1.webp",
   sameAs: Object.values(SOCIAL_URLS),
@@ -74,7 +74,7 @@ export const metadata: Metadata = {
   },
 
   openGraph: {
-    title: "CEO JACK Learning Hub",
+    title: "CEO JACK LEARNING HUB",
     description:
       "Learn, create, and develop with education, digital skills, entrepreneurship, and practical learning resources.",
 
@@ -97,7 +97,7 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "CEO JACK Learning Hub",
+    title: "CEO JACK LEARNING HUB",
     description:
       "Education, digital skills and entrepreneurship resources. Learn new skills, explore technology and develop your entrepreneurial potential.",
 
@@ -126,12 +126,6 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Apply the saved preference before paint to prevent a dark/light flash. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(()=>{try{const p=localStorage.getItem("ceojack-theme");const v=p==="light"||p==="system"?p:"dark";const light=v==="light"||(v==="system"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.dataset.themePreference=v;document.documentElement.dataset.theme=light?"light":"dark";}catch{document.documentElement.dataset.theme="dark";}})();`,
-          }}
-        />
         {/* rel="me" declares the organization's official social profile links. */}
         {Object.values(SOCIAL_URLS).map((url) => <link key={url} rel="me" href={url} />)}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -146,6 +140,12 @@ export default function RootLayout({
         />
       </head>
       <body>
+        {/* Apply the theme before page content hydrates; keep this outside <head>, which AdSense mutates. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(()=>{try{const p=localStorage.getItem("ceojack-theme");const v=p==="light"||p==="system"?p:"dark";const light=v==="light"||(v==="system"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.dataset.themePreference=v;document.documentElement.dataset.theme=light?"light":"dark";}catch{document.documentElement.dataset.theme="dark";}})();`,
+          }}
+        />
         <Suspense fallback={null}>
           <ScrollToTop />
         </Suspense>

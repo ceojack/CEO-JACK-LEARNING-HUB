@@ -68,7 +68,7 @@ export default async function PostSignInPage() {
         <p className="text-xs font-bold tracking-[.18em] text-violet-300">WELCOME TO YOUR LEARNING JOURNEY</p>
         <h1 id="welcome-title" className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">One account. Four learning sectors.</h1>
         <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
-          Your account gives you access to every part of CEO JACK Learning Hub. Use the same sign-in as you explore, learn and build new skills.
+          Your account gives you access to every part of CEO JACK LEARNING HUB. Use the same sign-in as you explore, learn and build new skills.
         </p>
 
         <ul className="mt-8 grid gap-3 sm:grid-cols-2" aria-label="Learning sectors included with your account">

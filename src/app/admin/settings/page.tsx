@@ -1,6 +1,6 @@
 import { SettingsClient } from "./settings-client";
 import { createClient } from "@/src/utils/supabase/server";
-export const metadata = { title: "Admin Settings | CEO JACK Learning Hub", robots: { index: false, follow: false } };
+export const metadata = { title: "Admin Settings | CEO JACK LEARNING HUB", robots: { index: false, follow: false } };
 export default async function SettingsPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

@@ -6,7 +6,7 @@ import { isAdminEmail } from "@/src/utils/supabase/admin";
 
 export const metadata: Metadata = {
   title: "My Profile",
-  description: "Manage your CEO JACK Learning Hub account and learning profile.",
+  description: "Manage your CEO JACK LEARNING HUB account and learning profile.",
   alternates: { canonical: "/profile" },
   robots: { index: false, follow: false },
 };

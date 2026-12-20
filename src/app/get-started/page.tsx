@@ -27,7 +27,7 @@ export default function GetStartedPage() {
       </div>
 
       <header className={"site-header [position:sticky] [top:0] [z-index:50] [width:min(calc(100%_-_64px),_1320px)] [min-height:92px] [margin:0_auto] [display:flex] [align-items:center] [justify-content:space-between] [gap:30px] [border-bottom:1px_solid_rgba(255,_255,_255,_.055)] [background:rgba(8,_13,_27,_.94)] [backdrop-filter:blur(16px)] max-[1120px]:[width:min(calc(100%_-_40px),_1320px)] max-[900px]:[min-height:78px] max-[600px]:[width:calc(100%_-_36px)]"}>
-        <Link className={"brand [display:inline-flex] [align-items:center] [gap:11px] [flex-shrink:0]"} href="/" aria-label="CEO JACK Learning Hub home">
+        <Link className={"brand [display:inline-flex] [align-items:center] [gap:11px] [flex-shrink:0]"} href="/" aria-label="CEO JACK LEARNING HUB home">
           <Image src="/assets/images/logo1.webp" alt="" className={"brand-logo [width:43px] [height:43px] [object-fit:contain] [border-radius:11px] max-[600px]:[width:38px] max-[600px]:[height:38px]"} width={40} height={40} priority />
           <span className={"brand-lockup [display:grid] [gap:3px] [&_strong]:[font:700_14px/1_var(--font-display)] [&_strong]:[letter-spacing:.09em] [&_small]:[color:#8c98b2] [&_small]:[font-size:8px] [&_small]:[font-weight:700] [&_small]:[letter-spacing:.24em] max-[600px]:[&_strong]:[font-size:12px] max-[600px]:[&_small]:[font-size:7px]"}>
             <strong>CEO JACK</strong>

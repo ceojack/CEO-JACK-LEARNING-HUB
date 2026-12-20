@@ -93,8 +93,8 @@ export async function POST(request: Request) {
     : crypto.randomUUID();
   const text = [
     isSponsorship
-      ? "A sponsorship application was sent through the CEO JACK Learning Hub website."
-      : "A new message was sent through the CEO JACK Learning Hub contact form.",
+      ? "A sponsorship application was sent through the CEO JACK LEARNING HUB website."
+      : "A new message was sent through the CEO JACK LEARNING HUB contact form.",
     "",
     `Name: ${name}`,
     `Reply email: ${email}`,
@@ -113,7 +113,7 @@ export async function POST(request: Request) {
         "Idempotency-Key": `${isSponsorship ? "sponsorship" : "contact"}-${idempotencyKey}`,
       },
       body: JSON.stringify({
-        from: "CEO JACK Learning Hub <info@ceojacklearninghub.com>",
+        from: "CEO JACK LEARNING HUB <info@ceojacklearninghub.com>",
         to: [recipient],
         reply_to: email,
         subject: isSponsorship ? `Sponsorship application: ${organization}` : `Contact form: ${subject}`,

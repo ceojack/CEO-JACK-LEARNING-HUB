@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
+import { FormEvent, PointerEvent as ReactPointerEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { UserAvatar } from "@/src/components/user-avatar";
@@ -12,6 +12,7 @@ import { createClient } from "@/src/utils/supabase/client";
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type Mode = "general" | "education" | "coding" | "business";
 type SavedConversation = { id: string; title: string; mode: Mode; messages: ChatMessage[]; updatedAt: number };
+type ChatHistoryStatus = "local" | "syncing" | "synced" | "offline";
 type PlanArea = "education" | "digital-skills" | "entrepreneurship" | "personal-growth";
 type PlanTask = { id: string; title: string; detail: string; days: string; minutes: number; done: boolean };
 type WorkPlan = { id: string; goal: string; area: PlanArea; duration: 7 | 14 | 30; hoursPerWeek: number; tasks: PlanTask[]; createdAt: number };
@@ -19,6 +20,41 @@ type AiLearnerProfile = { displayName: string; hobby: string; level: string; int
 const defaultAiProfile: AiLearnerProfile = { displayName: "Friend", hobby: "", level: "Beginner", interests: [], goals: [], memory: "", avatarUrl: "" };
 const CHAT_HISTORY_KEY = "ceojack-ai-conversations-v1";
 const WORK_PLAN_KEY = "ceojack-ai-work-plan-v1";
+function isSavedConversation(value: unknown): value is SavedConversation {
+  if (typeof value !== "object" || value === null) return false;
+  const item = value as Partial<SavedConversation>;
+  return typeof item.id === "string" && typeof item.title === "string" &&
+    typeof item.mode === "string" && ["general", "education", "coding", "business"].includes(item.mode) &&
+    Array.isArray(item.messages) && item.messages.every((message) =>
+      typeof message === "object" && message !== null &&
+      "role" in message && (message.role === "user" || message.role === "assistant") &&
+      "content" in message && typeof message.content === "string") &&
+    typeof item.updatedAt === "number" && Number.isFinite(item.updatedAt);
+}
+
+function readLocalConversations(accountId: string): SavedConversation[] {
+  try {
+    const stored = window.localStorage.getItem(`${CHAT_HISTORY_KEY}:${accountId}`);
+    const parsed: unknown = stored ? JSON.parse(stored) : [];
+    return Array.isArray(parsed) ? parsed.filter(isSavedConversation).slice(0, 100) : [];
+  } catch {
+    console.error("Saved JACK AI conversations could not be read from this device.");
+    return [];
+  }
+}
+
+function modeFromParam(value: string | null): Mode | null {
+  if (value === "education") return "education";
+  if (value === "coding" || value === "digital-skills") return "coding";
+  if (value === "business" || value === "entrepreneurship") return "business";
+  if (value === "general") return "general";
+  return null;
+}
+const hubStarters: { id: "education" | "coding" | "business"; title: string; description: string; prompt: string; icon: string }[] = [
+  { id: "education", title: "Education Hub", description: "Learn a topic with clear steps and practice.", prompt: "Help me learn a topic. Ask what I’m studying, then explain it clearly with an example and a short practice question.", icon: "▤" },
+  { id: "coding", title: "Digital Skills Hub", description: "Build practical digital skills and projects.", prompt: "Help me choose a practical digital skill project I can finish as a beginner. Guide me one step at a time and explain unfamiliar terms.", icon: "</>" },
+  { id: "business", title: "Entrepreneurship Hub", description: "Shape and test a business idea thoughtfully.", prompt: "Help me explore a business idea. Start by asking who I want to help and what problem I want to solve, then suggest a low-cost way to test it.", icon: "↗" },
+];
 type RecognitionResult = { isFinal: boolean; 0: { transcript: string } };
 type RecognitionEvent = { resultIndex: number; results: ArrayLike<RecognitionResult> };
 type RecognitionErrorEvent = { error: string };
@@ -180,6 +216,27 @@ function renderMessage(content: string) {
       continue;
     }
 
+    const dividerLine = (lines[index + 1] || "").trim();
+    const dividerCells = dividerLine.split("|").filter(Boolean);
+    const nextLineIsTableDivider = dividerLine.length > 0 && dividerCells.length > 0 && dividerCells.every((cell) => /^\s*:?-{3,}:?\s*$/.test(cell));
+    if (/^\s*\|.*\|\s*$/.test(line) && nextLineIsTableDivider) {
+      flushParagraph();
+      const parseCells = (row: string) => row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+      const headers = parseCells(line);
+      index += 2;
+      const rows: string[][] = [];
+      while (index < lines.length && /^\s*\|.*\|\s*$/.test(lines[index])) rows.push(parseCells(lines[index++]));
+      blocks.push(
+        <div className="ai-table-scroll" key={`table-${index}`}>
+          <table>
+            <thead><tr>{headers.map((cell, cellIndex) => <th key={cellIndex}>{renderInline(cell, `table-head-${index}-${cellIndex}`)}</th>)}</tr></thead>
+            <tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}>{headers.map((_, cellIndex) => <td key={cellIndex}>{renderInline(row[cellIndex] || "", `table-cell-${index}-${rowIndex}-${cellIndex}`)}</td>)}</tr>)}</tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
+
     const isList = /^\s*(?:[-*+]\s+|\d+[.)]\s+)/.test(line);
     if (isList) {
       flushParagraph();
@@ -213,15 +270,22 @@ function renderMessage(content: string) {
 function AiChat() {
   const params = useSearchParams();
   const initialPrompt = params.get("prompt") || "";
-  const autoPromptSentRef = useRef(false);
+  const requestedMode = modeFromParam(params.get("mode"));
+  const autoPromptSentRef = useRef<string | null>(null);
+  const lastRouteContextRef = useRef({ prompt: initialPrompt, mode: requestedMode });
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [mode, setMode] = useState<Mode>(params.get("mode") === "education" ? "education" : "general");
+  const [mode, setMode] = useState<Mode>(() => requestedMode || "general");
   const [input, setInput] = useState(initialPrompt);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [learnerProfile, setLearnerProfile] = useState<AiLearnerProfile>(defaultAiProfile);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [accountReady, setAccountReady] = useState(false);
   const [conversations, setConversations] = useState<SavedConversation[]>([]);
+  const [historySyncStatus, setHistorySyncStatus] = useState<ChatHistoryStatus>("syncing");
+  const [historySearch, setHistorySearch] = useState("");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [historyReady, setHistoryReady] = useState(false);
+  const [storageOwnerId, setStorageOwnerId] = useState<string | null | undefined>(undefined);
   const [workPlan, setWorkPlan] = useState<WorkPlan | null>(null);
   const [planReady, setPlanReady] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
@@ -230,6 +294,7 @@ function AiChat() {
   const [planDuration, setPlanDuration] = useState<7 | 14 | 30>(14);
   const [planHours, setPlanHours] = useState(5);
   const [busy, setBusy] = useState(false);
+  const [chatScrollMetrics, setChatScrollMetrics] = useState({ visible: false, thumbHeight: 0, thumbOffset: 0, progress: 0 });
   const [voiceMode, setVoiceMode] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState("");
@@ -237,6 +302,8 @@ function AiChat() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const recognitionTranscriptRef = useRef("");
   const scrollRef = useRef<HTMLElement | null>(null);
+  const scrollTrackRef = useRef<HTMLDivElement | null>(null);
+  const scrollDragRef = useRef<{ pointerId: number; startY: number; startScrollTop: number } | null>(null);
   const followLatestRef = useRef(true);
   const programmaticScrollUntilRef = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -252,7 +319,18 @@ function AiChat() {
         const supabase = createClient();
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
-        if (!data.session) return;
+        if (!data.session) {
+          if (!cancelled) {
+            setAccountId(null);
+            setAccountReady(true);
+            setLearnerProfile(defaultAiProfile);
+          }
+          return;
+        }
+        if (!cancelled) {
+          setAccountId(data.session.user.id);
+          setAccountReady(true);
+        }
         const response = await fetch("/api/profile", { cache: "no-store" });
         if (!response.ok) throw new Error(`Profile request failed (${response.status}).`);
         const result = await response.json() as {
@@ -272,7 +350,10 @@ function AiChat() {
         });
       } catch (error) {
         console.error("JACK AI will use its default learner profile:", error);
-        if (!cancelled) setLearnerProfile(defaultAiProfile);
+        if (!cancelled) {
+          setAccountReady(true);
+          setLearnerProfile(defaultAiProfile);
+        }
       }
     }
     void loadLearnerProfile();
@@ -280,110 +361,234 @@ function AiChat() {
   }, []);
 
   useEffect(() => {
+    if (lastRouteContextRef.current.prompt === initialPrompt && lastRouteContextRef.current.mode === requestedMode) return;
+    lastRouteContextRef.current = { prompt: initialPrompt, mode: requestedMode };
     const frame = window.requestAnimationFrame(() => {
-      try {
-        const stored = window.localStorage.getItem(CHAT_HISTORY_KEY);
-        const parsed: unknown = stored ? JSON.parse(stored) : [];
-        if (Array.isArray(parsed)) {
-          const valid = parsed.filter((item: unknown): item is SavedConversation => {
-            if (typeof item !== "object" || item === null) return false;
-            const candidate = item as Partial<SavedConversation>;
-            return typeof candidate.id === "string" && typeof candidate.title === "string" &&
-              typeof candidate.mode === "string" && ["general", "education", "coding", "business"].includes(candidate.mode) &&
-              Array.isArray(candidate.messages) && candidate.messages.every((message: unknown) =>
-                typeof message === "object" && message !== null &&
-                "role" in message && (message.role === "user" || message.role === "assistant") &&
-                "content" in message && typeof message.content === "string",
-              ) && typeof candidate.updatedAt === "number";
-          });
-          setConversations(valid.slice(0, 20));
-        }
-      } catch {
-        console.error("Saved JACK AI conversations could not be read.");
-      } finally {
-        setHistoryReady(true);
-      }
+      if (requestedMode) setMode(requestedMode);
+      if (initialPrompt) setInput(initialPrompt);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [initialPrompt, requestedMode]);
 
   useEffect(() => {
-    if (!historyReady || !initialPrompt || autoPromptSentRef.current) return;
-    autoPromptSentRef.current = true;
-    void send(initialPrompt);
-  }, [historyReady, initialPrompt, send]);
-
-  useEffect(() => {
-    if (!historyReady) return;
-    try {
-      window.localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(conversations.slice(0, 20)));
-    } catch {
-      console.error("JACK AI conversation history could not be saved in this browser.");
-    }
-  }, [conversations, historyReady]);
-
-  useEffect(() => {
-    if (!historyReady || !conversationId || !messages.length) return;
-    const firstPrompt = messages.find((message) => message.role === "user")?.content || "New conversation";
-    const conversation: SavedConversation = {
-      id: conversationId,
-      title: firstPrompt.replace(/\s+/g, " ").trim().slice(0, 48),
-      mode,
-      messages: messages.slice(-30),
-      updatedAt: Date.now(),
-    };
-    const timer = window.setTimeout(() => {
-      setConversations((current) => [conversation, ...current.filter((item) => item.id !== conversationId)].slice(0, 20));
-    }, 450);
-    return () => window.clearTimeout(timer);
-  }, [messages, mode, conversationId, historyReady]);
-
-  useEffect(() => {
+    if (!accountReady) return;
+    let cancelled = false;
     const frame = window.requestAnimationFrame(() => {
+      setHistoryReady(false);
+      setPlanReady(false);
+      setStorageOwnerId(undefined);
+      if (!accountId) {
+        setConversations([]);
+        setWorkPlan(null);
+        setHistorySyncStatus("local");
+        setHistoryReady(true);
+        setPlanReady(true);
+        setStorageOwnerId(null);
+        return;
+      }
+
+      const historyKey = `${CHAT_HISTORY_KEY}:${accountId}`;
+      const planKey = `${WORK_PLAN_KEY}:${accountId}`;
+      const cachedConversations = readLocalConversations(accountId);
+      setConversations(cachedConversations);
+      setHistorySyncStatus("syncing");
+      setStorageOwnerId(accountId);
+      void (async () => {
+        try {
+          const response = await fetch("/api/ai/conversations", { cache: "no-store" });
+          if (!response.ok) throw new Error(`History request failed (${response.status}).`);
+          const data = await response.json() as { conversations?: unknown };
+          const remoteConversations = Array.isArray(data.conversations) ? data.conversations.filter(isSavedConversation) : [];
+          const remoteIds = new Set(remoteConversations.map((item) => item.id));
+          const localOnly = cachedConversations.filter((item) => !remoteIds.has(item.id));
+          const syncResults = await Promise.all(localOnly.map((item) => fetch("/api/ai/conversations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item),
+          })));
+          if (cancelled) return;
+          const merged = [...remoteConversations, ...localOnly].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 100);
+          setConversations(merged);
+          window.localStorage.setItem(historyKey, JSON.stringify(merged));
+          setHistorySyncStatus(syncResults.every((result) => result.ok) ? "synced" : "offline");
+        } catch (error) {
+          if (cancelled) return;
+          console.error("JACK AI conversation history could not sync to the account:", error);
+          setHistorySyncStatus("offline");
+        } finally {
+          if (!cancelled) setHistoryReady(true);
+        }
+      })();
+
       try {
-        const stored = window.localStorage.getItem(WORK_PLAN_KEY);
-        if (!stored) return;
-        const parsed: unknown = JSON.parse(stored);
+        const stored = window.localStorage.getItem(planKey);
+        const parsed: unknown = stored ? JSON.parse(stored) : null;
         if (isWorkPlan(parsed)) {
           setWorkPlan(parsed);
           setPlanGoal(parsed.goal);
           setPlanArea(parsed.area);
           setPlanDuration(parsed.duration);
           setPlanHours(parsed.hoursPerWeek);
+        } else {
+          setWorkPlan(null);
         }
       } catch {
         console.error("Saved JACK AI work plan could not be read.");
+        setWorkPlan(null);
       } finally {
         setPlanReady(true);
       }
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [accountId, accountReady]);
 
   useEffect(() => {
-    if (!planReady) return;
+    if (!historyReady || !accountId || storageOwnerId !== accountId) return;
     try {
-      if (workPlan) window.localStorage.setItem(WORK_PLAN_KEY, JSON.stringify(workPlan));
-      else window.localStorage.removeItem(WORK_PLAN_KEY);
+      window.localStorage.setItem(`${CHAT_HISTORY_KEY}:${accountId}`, JSON.stringify(conversations.slice(0, 100)));
+    } catch {
+      console.error("JACK AI conversation history could not be saved in this browser.");
+    }
+  }, [accountId, conversations, historyReady, storageOwnerId]);
+
+  useEffect(() => {
+    if (!historyReady || !accountId || storageOwnerId !== accountId || busy || !conversationId || !messages.length) return;
+    const firstPrompt = messages.find((message) => message.role === "user")?.content || "New conversation";
+    const conversation: SavedConversation = {
+      id: conversationId,
+      title: firstPrompt.replace(/\s+/g, " ").trim().slice(0, 48),
+      mode,
+      messages: messages.slice(-200),
+      updatedAt: Date.now(),
+    };
+    const timer = window.setTimeout(() => {
+      setConversations((current) => [conversation, ...current.filter((item) => item.id !== conversationId)].slice(0, 100));
+      void fetch("/api/ai/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(conversation),
+      }).then((response) => {
+        if (!response.ok) throw new Error(`Conversation save failed (${response.status}).`);
+        setHistorySyncStatus("synced");
+      }).catch((error) => {
+        console.error("JACK AI conversation could not be saved to the account:", error);
+        setHistorySyncStatus("offline");
+      });
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [accountId, messages, mode, conversationId, historyReady, storageOwnerId, busy]);
+
+  useEffect(() => {
+    if (!planReady || !accountId || storageOwnerId !== accountId) return;
+    try {
+      if (workPlan) window.localStorage.setItem(`${WORK_PLAN_KEY}:${accountId}`, JSON.stringify(workPlan));
+      else window.localStorage.removeItem(`${WORK_PLAN_KEY}:${accountId}`);
     } catch {
       console.error("JACK AI work plan could not be saved in this browser.");
     }
-  }, [workPlan, planReady]);
+  }, [accountId, workPlan, planReady, storageOwnerId]);
+
+  const syncChatScrollMetrics = useCallback(() => {
+    const chat = scrollRef.current;
+    const track = scrollTrackRef.current;
+    if (!chat) return;
+    const maxScroll = Math.max(0, chat.scrollHeight - chat.clientHeight);
+    const trackHeight = track?.clientHeight || chat.clientHeight;
+    const visible = maxScroll > 2 && trackHeight > 0;
+    const thumbHeight = visible ? Math.min(trackHeight, Math.max(42, trackHeight * chat.clientHeight / chat.scrollHeight)) : trackHeight;
+    const progress = visible ? chat.scrollTop / maxScroll : 0;
+    const thumbOffset = progress * Math.max(0, trackHeight - thumbHeight);
+    setChatScrollMetrics((current) => current.visible === visible && current.thumbHeight === thumbHeight && current.thumbOffset === thumbOffset && current.progress === progress
+      ? current
+      : { visible, thumbHeight, thumbOffset, progress });
+  }, []);
 
   useEffect(() => {
     const chatArea = scrollRef.current;
-    if (!chatArea || !followLatestRef.current) return;
-    programmaticScrollUntilRef.current = Date.now() + 350;
-    chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: "smooth" });
-  }, [messages, busy]);
+    if (!chatArea) return;
+    const frame = window.requestAnimationFrame(() => {
+      syncChatScrollMetrics();
+      if (followLatestRef.current) {
+        programmaticScrollUntilRef.current = Date.now() + 350;
+        chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: "smooth" });
+      }
+    });
+    const resizeObserver = new ResizeObserver(syncChatScrollMetrics);
+    resizeObserver.observe(chatArea);
+    if (chatArea.firstElementChild) resizeObserver.observe(chatArea.firstElementChild);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+    };
+  }, [messages, busy, syncChatScrollMetrics]);
+
+  useEffect(() => {
+    if (!chatScrollMetrics.visible) return;
+    const frame = window.requestAnimationFrame(syncChatScrollMetrics);
+    return () => window.cancelAnimationFrame(frame);
+  }, [chatScrollMetrics.visible, syncChatScrollMetrics]);
 
   function handleChatScroll() {
     const chatArea = scrollRef.current;
+    syncChatScrollMetrics();
     if (!chatArea || Date.now() < programmaticScrollUntilRef.current) return;
     followLatestRef.current = chatArea.scrollHeight - chatArea.scrollTop - chatArea.clientHeight < 100;
   }
 
-  function saveChatMemory(userMessage: string, assistantReply: string) {
+  function moveChatScrollToPointer(clientY: number, centerThumb: boolean) {
+    const chat = scrollRef.current;
+    const track = scrollTrackRef.current;
+    if (!chat || !track) return;
+    const trackRect = track.getBoundingClientRect();
+    const thumbTravel = Math.max(1, track.clientHeight - chatScrollMetrics.thumbHeight);
+    const pointerOffset = clientY - trackRect.top - (centerThumb ? chatScrollMetrics.thumbHeight / 2 : 0);
+    const progress = Math.max(0, Math.min(1, pointerOffset / thumbTravel));
+    chat.scrollTop = progress * Math.max(0, chat.scrollHeight - chat.clientHeight);
+  }
+
+  function handleScrollTrackPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || !scrollTrackRef.current) return;
+    event.preventDefault();
+    scrollTrackRef.current.setPointerCapture(event.pointerId);
+    if ((event.target as HTMLElement).closest(".ai-scroll-thumb")) {
+      scrollDragRef.current = { pointerId: event.pointerId, startY: event.clientY, startScrollTop: scrollRef.current?.scrollTop || 0 };
+    } else {
+      moveChatScrollToPointer(event.clientY, true);
+    }
+  }
+
+  function handleScrollTrackPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = scrollDragRef.current;
+    const chat = scrollRef.current;
+    const track = scrollTrackRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || !chat || !track) return;
+    const thumbTravel = Math.max(1, track.clientHeight - chatScrollMetrics.thumbHeight);
+    const scrollTravel = Math.max(0, chat.scrollHeight - chat.clientHeight);
+    chat.scrollTop = drag.startScrollTop + (event.clientY - drag.startY) * scrollTravel / thumbTravel;
+  }
+
+  function handleScrollTrackPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    if (scrollDragRef.current?.pointerId === event.pointerId) scrollDragRef.current = null;
+  }
+
+  function handleScrollTrackKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const chat = scrollRef.current;
+    if (!chat) return;
+    const page = Math.max(180, chat.clientHeight * 0.8);
+    if (event.key === "ArrowUp") chat.scrollBy({ top: -48, behavior: "smooth" });
+    else if (event.key === "ArrowDown") chat.scrollBy({ top: 48, behavior: "smooth" });
+    else if (event.key === "PageUp") chat.scrollBy({ top: -page, behavior: "smooth" });
+    else if (event.key === "PageDown") chat.scrollBy({ top: page, behavior: "smooth" });
+    else if (event.key === "Home") chat.scrollTo({ top: 0, behavior: "smooth" });
+    else if (event.key === "End") chat.scrollTo({ top: chat.scrollHeight, behavior: "smooth" });
+    else return;
+    event.preventDefault();
+  }
+
+  const saveChatMemory = useCallback((userMessage: string, assistantReply: string) => {
     const summary = `Learner ${learnerProfile.displayName || "Friend"} (${learnerProfile.level || "Beginner"}${learnerProfile.hobby ? `, hobby: ${learnerProfile.hobby}` : ""}) asked about: ${userMessage.replace(/\s+/g, " ").trim().slice(0, 220)}. JACK AI discussed: ${assistantReply.replace(/\s+/g, " ").trim().slice(0, 420)}`;
     setLearnerProfile((current) => ({ ...current, memory: summary }));
     void fetch("/api/ai/memory", {
@@ -393,7 +598,7 @@ function AiChat() {
     }).then((response) => {
       if (!response.ok) console.error("JACK AI conversation memory could not be saved.", response.status);
     }).catch((error) => console.error("JACK AI conversation memory could not be saved:", error));
-  }
+  }, [learnerProfile.displayName, learnerProfile.hobby, learnerProfile.level]);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -496,7 +701,7 @@ function AiChat() {
     }
   }
 
-  async function send(text: string, history = messages) {
+  const send = useCallback(async (text: string, history = messages, selectedMode = mode) => {
     const trimmed = text.trim();
     if (!trimmed || busyRef.current) return;
     const previousMessages = history;
@@ -524,7 +729,7 @@ function AiChat() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: trimmed,
-          mode,
+          mode: selectedMode,
           history: previousMessages.slice(-10),
           profile: learnerProfile,
         }),
@@ -620,7 +825,13 @@ function AiChat() {
         setBusy(false);
       }
     }
-  }
+  }, [conversationId, learnerProfile, messages, mode, saveChatMemory, voiceMode]);
+
+  useEffect(() => {
+    if (!accountReady || !accountId || storageOwnerId !== accountId || !historyReady || busy || !initialPrompt || autoPromptSentRef.current === initialPrompt) return;
+    autoPromptSentRef.current = initialPrompt;
+    void send(initialPrompt, messages, requestedMode || mode);
+  }, [accountReady, accountId, storageOwnerId, historyReady, busy, initialPrompt, requestedMode, mode, messages, send]);
 
   function stopGeneration() {
     abortRef.current?.abort();
@@ -634,11 +845,11 @@ function AiChat() {
     recognitionRef.current?.stop();
     setMessages([]);
     setConversationId(null);
-    setMode("general");
     setInput("");
     setVoiceNotice("");
     setListening(false);
     setCopiedIndex(null);
+    setHistorySearch("");
   }
 
   function openConversation(conversation: SavedConversation) {
@@ -656,6 +867,47 @@ function AiChat() {
   function deleteConversation(id: string) {
     setConversations((current) => current.filter((item) => item.id !== id));
     if (conversationId === id) startNewConversation();
+    if (accountId) {
+      void fetch(`/api/ai/conversations?id=${encodeURIComponent(id)}`, { method: "DELETE" })
+        .then((response) => {
+          if (!response.ok) throw new Error(`Conversation delete failed (${response.status}).`);
+        })
+        .catch((error) => {
+          console.error("JACK AI conversation could not be deleted from the account:", error);
+          setHistorySyncStatus("offline");
+        });
+    }
+  }
+
+  function clearConversationHistory() {
+    if (!window.confirm("Delete all saved JACK AI conversations from your account? This cannot be undone.")) return;
+    setConversations([]);
+    if (conversationId) startNewConversation();
+    if (accountId) {
+      void fetch("/api/ai/conversations", { method: "DELETE" })
+        .then((response) => {
+          if (!response.ok) throw new Error(`Conversation history delete failed (${response.status}).`);
+          setHistorySyncStatus("synced");
+        })
+        .catch((error) => {
+          console.error("JACK AI conversation history could not be deleted from the account:", error);
+          setHistorySyncStatus("offline");
+        });
+    }
+  }
+
+  function clearSavedAiMemory() {
+    if (!window.confirm("Clear the learning context JACK AI has saved from your recent chats? Your conversation history will remain.")) return;
+    void fetch("/api/ai/memory", { method: "DELETE" })
+      .then((response) => {
+        if (!response.ok) throw new Error(`AI memory delete failed (${response.status}).`);
+        setLearnerProfile((current) => ({ ...current, memory: "" }));
+        setVoiceNotice("JACK AI’s saved learning memory was cleared.");
+      })
+      .catch((error) => {
+        console.error("JACK AI saved memory could not be cleared:", error);
+        setVoiceNotice("Saved AI memory could not be cleared. Please try again.");
+      });
   }
 
   function createWorkPlan(event: FormEvent<HTMLFormElement>) {
@@ -761,6 +1013,11 @@ function AiChat() {
     void send(input);
   }
 
+  const normalizedHistorySearch = historySearch.trim().toLowerCase();
+  const filteredConversations = normalizedHistorySearch
+    ? conversations.filter((conversation) => conversation.title.toLowerCase().includes(normalizedHistorySearch))
+    : conversations;
+
   return (
     <div className={"app-shell [display:flex] [height:100dvh] [overflow:hidden]"}>
       {planOpen ? (
@@ -823,9 +1080,9 @@ function AiChat() {
         </div>
       ) : null}
       {sidebarOpen ? <button className={"mobile-overlay show [display:none] max-[860px]:[display:block] max-[860px]:[position:fixed] max-[860px]:[inset:0] max-[860px]:[background:rgba(0,0,0,.6)] max-[860px]:[z-index:55] [width:100%] [height:100%] [padding:0] [border:0]"} aria-label="Close navigation" onClick={() => setSidebarOpen(false)} /> : null}
-      <aside className={(`sidebar [width:270px] [flex-shrink:0] [background:var(--sidebar)] [border-right:1px_solid_var(--border)] [padding:25px_17px] [display:flex] [flex-direction:column] [z-index:20] [overflow-y:auto] max-[860px]:[position:fixed] max-[860px]:[inset:0_auto_0_0] max-[860px]:[width:280px] max-[860px]:[transform:translateX(-100%)] max-[860px]:[transition:transform_.25s_ease] max-[860px]:[z-index:60]${sidebarOpen ? "open max-[860px]:[transform:translateX(0)]" : ""}`)}>
+      <aside id="ai-navigation" aria-label="JACK AI navigation" className={(`sidebar [width:270px] [flex-shrink:0] [background:var(--sidebar)] [border-right:1px_solid_var(--border)] [padding:25px_17px] [display:flex] [flex-direction:column] [z-index:20] [overflow-y:auto] max-[860px]:[position:fixed] max-[860px]:[inset:0_auto_0_0] max-[860px]:[width:280px] max-[860px]:[transform:translateX(-100%)] max-[860px]:[transition:transform_.25s_ease] max-[860px]:[z-index:60]${sidebarOpen ? "open max-[860px]:[transform:translateX(0)]" : ""}`)}>
         <Link href="/" className={"brand [display:flex] [align-items:center] [gap:12px] [text-decoration:none] [color:var(--text)] [margin:0_5px_32px] [&_strong]:[display:block] [&_strong]:[font-size:14px] [&_strong]:[letter-spacing:.5px] [&_span]:[display:block] [&_span]:[color:var(--muted)] [&_span]:[font-size:9px] [&_span]:[letter-spacing:1.5px] [&_span]:[margin-top:3px]"} aria-label="CEO JACK Home" onClick={() => setSidebarOpen(false)}>
-          <SiteLogoMark className={"brand-logo [width:43px] [height:43px] [display:block] [object-fit:cover] [border-radius:13px] [background:linear-gradient(135deg,var(--accent),var(--accent-2))]"} width={86} height={86} alt="CEO JACK Learning Hub logo" />
+          <SiteLogoMark className={"brand-logo [width:43px] [height:43px] [display:block] [object-fit:cover] [border-radius:13px] [background:linear-gradient(135deg,var(--accent),var(--accent-2))]"} width={86} height={86} alt="CEO JACK LEARNING HUB logo" />
           <div><strong>CEO JACK</strong><span>LEARNING HUB</span></div>
         </Link>
         <nav className={"workspace-nav [display:grid] [gap:5px] [margin:0_0_18px] [&_a]:[display:flex] [&_a]:[min-height:42px] [&_a]:[align-items:center] [&_a]:[gap:11px] [&_a]:[padding:0_11px] [&_a]:[border:1px_solid_transparent] [&_a]:[border-radius:10px] [&_a]:[color:#a7b1c7] [&_a]:[text-decoration:none] [&_a]:[font-size:11px] [&_a]:[font-weight:600] [&_a]:[transition:background_.18s,border-color_.18s,color_.18s] [&_a_span]:[display:grid] [&_a_span]:[width:20px] [&_a_span]:[place-items:center] [&_a_span]:[color:#8a9eff] [&_a_span]:[font-size:14px] [&_a:hover]:[border-color:rgba(255,255,255,.07)] [&_a:hover]:[background:rgba(255,255,255,.045)] [&_a:hover]:[color:#fff]"} aria-label="Learning space">
@@ -837,23 +1094,29 @@ function AiChat() {
         </nav>
         <button className={"new-chat [width:100%] [padding:13px] [border:1px_solid_rgba(99,133,255,.35)] [border-radius:12px] [background:rgba(99,133,255,.10)] [color:var(--text)] [text-align:left] [font-weight:600] [transition:.2s] [&:hover]:[background:rgba(99,133,255,.2)] [&_span]:[margin-right:8px] [&_span]:[font-size:19px]"} type="button" onClick={startNewConversation}><span aria-hidden="true">＋</span> New conversation</button>
         <button className={"planner-open-button [width:100%] [display:flex] [align-items:center] [gap:10px] [margin-top:9px] [padding:11px_12px] [border:1px_solid_rgba(140,200,169,.18)] [border-radius:11px] [background:rgba(140,200,169,.06)] [color:#d2e7dc] [text-align:left] [font-size:12px] [font-weight:600] [transition:background_.18s,border-color_.18s] [&:hover]:[border-color:rgba(140,200,169,.38)] [&:hover]:[background:rgba(140,200,169,.12)] [&>span:first-child]:[color:var(--success)] [&>span:first-child]:[font-size:16px] [&>span:nth-child(2)]:[flex:1] [&_small]:[color:#94b8a5] [&_small]:[font-size:10px]"} type="button" onClick={() => { setSidebarOpen(false); setPlanOpen(true); }}><span aria-hidden="true">▦</span><span>{workPlan ? "Work plan" : "Build a work plan"}</span>{workPlan ? <small>{workPlan.tasks.filter((task) => task.done).length}/{workPlan.tasks.length}</small> : null}</button>
-        <div className={"sidebar-label recent-label [color:#697791] [font-size:10px] [font-weight:700] [letter-spacing:1.5px] [margin:32px_10px_12px] [margin-top:26px] [margin-bottom:9px]"}>RECENT CONVERSATIONS</div>
-        <p className={"history-note [margin:-5px_10px_9px] [color:#718097] [font-size:10px]"}>Saved on this device</p>
+        <div className={"sidebar-label recent-label [color:#697791] [font-size:10px] [font-weight:700] [letter-spacing:1.5px] [margin:32px_10px_12px] [margin-top:26px] [margin-bottom:9px]"}>YOUR CHATS</div>
+        <label className="history-search-wrap">
+          <span className="sr-only">Search your conversations</span>
+          <input className="history-search" type="search" value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder="Search chats" />
+        </label>
+        <p className={"history-note [margin:-5px_10px_9px] [color:#718097] [font-size:10px]"}>{!accountId ? "Saved on this device" : historySyncStatus === "syncing" ? "Syncing chats to your account…" : historySyncStatus === "offline" ? "Saved on this device · account sync unavailable" : "Private to your account · available on your signed-in devices"}</p>
+        {accountId && conversations.length ? <button type="button" className="history-clear-button" onClick={clearConversationHistory}>Clear all chats</button> : null}
         <div className={"conversation-history [display:grid] [gap:4px] [max-height:min(34vh,320px)] [overflow:auto] [margin:0_-3px] [padding:0_3px]"}>
-          {conversations.length ? conversations.map((conversation) => (
+          {filteredConversations.length ? filteredConversations.map((conversation) => (
             <div className={(`conversation-item [display:flex] [align-items:center] [gap:4px] [min-width:0] [border-radius:9px] [transition:background_.18s] [&:hover]:[background:var(--panel-light)]${conversation.id === conversationId ? "active [border-color:rgba(99,133,255,.42)] [background:rgba(99,133,255,.13)] [color:#fff]" : ""}`)} key={conversation.id}>
               <button type="button" className={"conversation-open [flex:1] [min-width:0] [overflow:hidden] [padding:10px_9px] [border:0] [background:transparent] [color:white] [text-align:left] [text-overflow:ellipsis] [white-space:nowrap] [font-size:12px] [&:hover]:[color:white]"} onClick={() => openConversation(conversation)} title={conversation.title}>{conversation.title}</button>
               <button type="button" className={"conversation-delete [width:30px] [height:30px] [flex:0_0_30px] [border:0] [border-radius:7px] [background:transparent] [color:#78859b] [font-size:18px] [opacity:1] [transition:opacity_.18s,background_.18s,color_.18s] [&:focus-visible]:[opacity:1] [&:hover]:[background:rgba(255,105,125,.14)] [&:hover]:[color:#ff9bac] max-[480px]:[opacity:1] [@media_(hover:none)]:[opacity:1]"} onClick={() => deleteConversation(conversation.id)} aria-label={`Delete ${conversation.title}`} title="Delete conversation">×</button>
             </div>
-          )) : <p className={"conversation-empty [margin:0] [padding:6px_10px] [color:#718097] [font-size:11px] [line-height:1.5]"}>Your chats will appear here.</p>}
+          )) : <p className={"conversation-empty [margin:0] [padding:6px_10px] [color:#718097] [font-size:11px] [line-height:1.5]"}>{conversations.length ? "No matching conversations." : "Your chats will appear here."}</p>}
         </div>
-        <div className={"sidebar-label [color:#697791] [font-size:10px] [font-weight:700] [letter-spacing:1.5px] [margin:32px_10px_12px]"}>AI MODES</div>
+        <div className={"sidebar-label [color:#697791] [font-size:10px] [font-weight:700] [letter-spacing:1.5px] [margin:32px_10px_12px]"}>LEARNING SPACES</div>
         {(["general", "education", "coding", "business"] as const).map((item) => (
-          <button key={item} className={(`mode-link [width:100%] [padding:13px_12px] [border:0] [border-radius:10px] [background:transparent] [color:#aebbd0] [text-align:left] [margin-bottom:5px] [transition:.2s] [&_span]:[display:inline-block] [&_span]:[width:27px] [&_span]:[color:var(--accent)] [&:hover]:[background:var(--panel-light)] [&:hover]:[color:white]${mode === item ? "active [border-color:rgba(99,133,255,.42)] [background:rgba(99,133,255,.13)] [color:#fff]" : ""}`)} type="button" onClick={() => setMode(item)}>
-            {item === "general" ? "✦ General Assistant" : item === "education" ? "▤ Education Mode" : item === "coding" ? "</> Coding Mode" : "◈ Business Mode"}
+          <button key={item} className={(`mode-link [width:100%] [padding:13px_12px] [border:0] [border-radius:10px] [background:transparent] [color:#aebbd0] [text-align:left] [margin-bottom:5px] [transition:.2s] [&_span]:[display:inline-block] [&_span]:[width:27px] [&_span]:[color:var(--accent)] [&:hover]:[background:var(--panel-light)] [&:hover]:[color:white]${mode === item ? "active [border-color:rgba(99,133,255,.42)] [background:rgba(99,133,255,.13)] [color:#fff]" : ""}`)} type="button" aria-pressed={mode === item} onClick={() => { setMode(item); setSidebarOpen(false); }}>
+            {item === "general" ? "✦ General learning help" : item === "education" ? "▤ Education Hub" : item === "coding" ? "</> Digital Skills Hub" : "◈ Entrepreneurship Hub"}
           </button>
         ))}
         <div className={"sidebar-bottom [margin-top:auto] [padding:15px_8px_0]"}>
+          {accountId ? <button type="button" className="history-clear-button" onClick={clearSavedAiMemory}>Clear JACK AI memory</button> : null}
           <ThemeControl compact />
           <p className={"sidebar-note [color:var(--muted)] [font-size:12px] [margin-bottom:20px]"}><span className={"online-dot [display:inline-block] [width:8px] [height:8px] [background:var(--success)] [border-radius:50%] [margin-right:7px] [box-shadow:0_0_10px_rgba(140,200,169,.5)]"} />Ready to help you learn</p>
           <Link href="/dashboard" className={"back-link [color:var(--muted)] [font-size:13px] [text-decoration:none] [&:hover]:[color:white]"} onClick={() => setSidebarOpen(false)}>← Back to Dashboard</Link>
@@ -862,11 +1125,12 @@ function AiChat() {
 
       <main className={"main-panel [flex:1] [min-width:0] [display:flex] [flex-direction:column] [height:100dvh] [overflow:hidden] [position:relative] [background:var(--bg)]"}>
         <header className={"topbar [height:70px] [flex-shrink:0] [padding:0_24px] [display:flex] [align-items:center] [justify-content:space-between] [border-bottom:1px_solid_var(--border)] [background:rgba(17,26,39,.95)] [backdrop-filter:blur(10px)] [z-index:5] max-[860px]:[height:62px] max-[860px]:[padding:0_14px] max-[860px]:[gap:10px] max-[860px]:[justify-content:flex-start] max-[480px]:[height:58px] max-[480px]:[padding-inline:10px] max-[480px]:[gap:8px]"}>
-          <button className={"menu-btn [display:none] [border:0] [color:white] [background:transparent] [font-size:23px] max-[860px]:[display:block]"} type="button" aria-label={sidebarOpen ? "Close menu" : "Open menu"} aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((open) => !open)}>☰</button>
+          <button className={"menu-btn [display:none] [border:0] [color:white] [background:transparent] [font-size:23px] max-[860px]:[display:block]"} type="button" aria-label={sidebarOpen ? "Close menu" : "Open menu"} aria-controls="ai-navigation" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((open) => !open)}>☰</button>
           <div className={"topbar-title [&_h1]:[font-family:'Space_Grotesk',sans-serif] [&_h1]:[font-size:17px] [&_h1]:[margin-top:3px] max-[860px]:[&_h1]:[font-size:15px] max-[480px]:[&_h1]:[font-size:14px]"}><span className={"eyebrow [color:var(--accent)] [font-size:9px] [letter-spacing:2px] [font-weight:700] max-[480px]:[font-size:8px] max-[480px]:[letter-spacing:1.4px]"}>YOUR AI COMPANION</span><h1>JACK AI</h1></div>
+          <label className="ai-focus-picker"><span>LEARNING FOCUS</span><select value={mode} onChange={(event) => setMode(event.target.value as Mode)} aria-label="Choose learning focus"><option value="general">General help</option><option value="education">Education Hub</option><option value="coding">Digital Skills Hub</option><option value="business">Entrepreneurship Hub</option></select></label>
           <div className={"topbar-tools [display:flex] [align-items:center] [gap:14px] max-[860px]:[margin-left:auto] max-[860px]:[gap:9px] max-[480px]:[gap:5px]"}>
             <Link href="/profile" className={"ai-profile-link [display:inline-flex] [width:38px] [height:38px] [align-items:center] [justify-content:center] [border-radius:50%] [outline-offset:3px]"} aria-label={`Open profile for ${learnerProfile.displayName}`}><UserAvatar src={learnerProfile.avatarUrl} className={"ai-profile-avatar [position:relative] [display:grid] [width:36px] [height:36px] [overflow:hidden] [place-items:center] [border:1px_solid_rgba(206,193,255,.42)] [border-radius:50%] [background:linear-gradient(145deg,#718fff,#9b7bff)] [box-shadow:0_5px_15px_rgba(99,117,255,.23)] [&_img]:[position:absolute] [&_img]:[inset:0] [&_img]:[width:100%] [&_img]:[height:100%] [&_img]:[border-radius:inherit] [&_img]:[object-fit:cover]"} /></Link>
-            <span className={"connection-status [display:inline-flex] [align-items:center] [gap:7px] [color:#a7b1c7] [font-size:10px] [font-weight:600] [&_i]:[width:7px] [&_i]:[height:7px] [&_i]:[border-radius:50%] [&_i]:[background:var(--success)] [&_i]:[box-shadow:0_0_10px_rgba(140,200,169,.55)] max-[860px]:[display:none]"}><i />AI chat</span>
+            <span className={"connection-status [display:inline-flex] [align-items:center] [gap:7px] [color:#a7b1c7] [font-size:10px] [font-weight:600] [&_i]:[width:7px] [&_i]:[height:7px] [&_i]:[border-radius:50%] [&_i]:[background:var(--success)] [&_i]:[box-shadow:0_0_10px_rgba(140,200,169,.55)] max-[860px]:[display:none]"}><i />Learning across 3 hubs</span>
             <button className={"export-chat-button [display:inline-flex] [min-height:38px] [align-items:center] [justify-content:center] [gap:6px] [padding:0_10px] [border:1px_solid_var(--border)] [border-radius:10px] [background:rgba(255,255,255,.035)] [color:#b9c4d8] [font-size:10px] [font-weight:700] [transition:.2s] [&:hover:not(:disabled)]:[border-color:rgba(99,133,255,.42)] [&:hover:not(:disabled)]:[background:rgba(99,133,255,.13)] [&:hover:not(:disabled)]:[color:#fff] [&:disabled]:[opacity:.38] [&:disabled]:[cursor:not-allowed] [&>span:first-child]:[font-size:15px] [&>span:first-child]:[color:#a69aff] max-[860px]:[width:38px] max-[860px]:[padding:0]"} type="button" disabled={!messages.length} onClick={exportConversation} aria-label="Export conversation as Markdown" title="Export conversation"><span aria-hidden="true">⇩</span><span className={"export-label max-[860px]:[display:none]"}>Export</span></button>
             <button className={(`voice-mode-button [display:inline-flex] [align-items:center] [gap:7px] [padding:9px_12px] [border:1px_solid_var(--border)] [border-radius:10px] [background:rgba(255,255,255,.035)] [color:#b9c4d8] [font-size:10px] [font-weight:700] [transition:.2s] [&:hover]:[border-color:rgba(99,133,255,.42)] [&:hover]:[background:rgba(99,133,255,.13)] [&:hover]:[color:#fff] [&>span:first-child]:[font-size:15px] [&>span:first-child]:[color:#a69aff] max-[860px]:[padding:8px_9px] max-[480px]:[min-height:42px] max-[480px]:[gap:5px] max-[480px]:[padding:8px_9px] max-[480px]:[font-size:9px] max-[480px]:[&>span:first-child]:[font-size:13px]${voiceMode ? "active [border-color:rgba(99,133,255,.42)] [background:rgba(99,133,255,.13)] [color:#fff]" : ""}`)} type="button" aria-pressed={voiceMode} onClick={() => { setVoiceMode((enabled) => !enabled); setVoiceNotice(voiceMode ? "Voice mode off." : "Voice mode on. Replies will be spoken aloud."); }}>
               <span aria-hidden="true">◖</span><span>{voiceMode ? "Voice on" : "Voice mode"}</span>
@@ -874,13 +1138,50 @@ function AiChat() {
           </div>
         </header>
 
-        <section className={"chat-area [flex:1] [overflow-y:auto] [overflow-x:hidden] [padding:24px_20px] [scroll-behavior:smooth] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:[width:5px] [&::-webkit-scrollbar-thumb]:[background:#1e293b] [&::-webkit-scrollbar-thumb]:[border-radius:10px] max-[860px]:[padding:16px_14px] max-[380px]:[padding:12px_10px]"} ref={scrollRef} onScroll={handleChatScroll} aria-label="Conversation">
+        {chatScrollMetrics.visible ? (
+          <div className="ai-scroll-controls" role="group" aria-label="Conversation scroll controls">
+            <button type="button" aria-label="Scroll conversation up" title="Scroll up" onClick={() => scrollRef.current?.scrollBy({ top: -Math.max(180, (scrollRef.current?.clientHeight || 0) * 0.75), behavior: "smooth" })}>⌃</button>
+            <div
+              ref={scrollTrackRef}
+              className="ai-scroll-track"
+              role="scrollbar"
+              aria-label="Conversation position"
+              aria-controls="ai-conversation"
+              aria-orientation="vertical"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(chatScrollMetrics.progress * 100)}
+              aria-valuetext={`${Math.round(chatScrollMetrics.progress * 100)}% through conversation`}
+              tabIndex={0}
+              onKeyDown={handleScrollTrackKeyDown}
+              onPointerDown={handleScrollTrackPointerDown}
+              onPointerMove={handleScrollTrackPointerMove}
+              onPointerUp={handleScrollTrackPointerUp}
+              onPointerCancel={handleScrollTrackPointerUp}
+            >
+              <span className="ai-scroll-thumb" style={{ height: `${chatScrollMetrics.thumbHeight}px`, transform: `translateY(${chatScrollMetrics.thumbOffset}px)` }} />
+            </div>
+            <button type="button" aria-label="Scroll conversation down" title="Scroll down" onClick={() => scrollRef.current?.scrollBy({ top: Math.max(180, (scrollRef.current?.clientHeight || 0) * 0.75), behavior: "smooth" })}>⌄</button>
+          </div>
+        ) : null}
+
+        <section id="ai-conversation" className={"chat-area [flex:1] [overflow-y:auto] [overflow-x:hidden] [padding:24px_20px] [scroll-behavior:smooth] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:[width:5px] [&::-webkit-scrollbar-thumb]:[background:#1e293b] [&::-webkit-scrollbar-thumb]:[border-radius:10px] max-[860px]:[padding:16px_14px] max-[380px]:[padding:12px_10px]"} ref={scrollRef} onScroll={handleChatScroll} aria-label="Conversation">
           {messages.length === 0 ? (
             <div className={"welcome-screen [width:100%] [max-width:760px] [margin:auto] [text-align:center] [padding:30px_0] [&_h2]:[font-family:'Space_Grotesk',sans-serif] [&_h2]:[font-size:clamp(28px,4vw,38px)] [&_h2]:[line-height:1.15] [&_h2]:[letter-spacing:-1px] max-[480px]:[padding:14px_0] max-[480px]:[&_h2]:[font-size:clamp(27px,8vw,34px)]"}>
               <div className={"ai-orb [width:65px] [height:65px] [margin:0_auto_20px] [display:grid] [place-items:center] [font-size:30px] [border-radius:22px] [background:linear-gradient(135deg,#6385ff,#3197e9)] [box-shadow:0_0_45px_rgba(99,133,255,.25)] max-[480px]:[width:54px] max-[480px]:[height:54px] max-[480px]:[margin-bottom:14px] max-[480px]:[font-size:25px] max-[480px]:[border-radius:18px]"} aria-hidden="true">✦</div>
               <p className={"welcome-tag [color:var(--accent)] [font-size:10px] [font-weight:700] [letter-spacing:2px] [margin-bottom:13px]"}>LEARN. CREATE. DEVELOP.</p>
               <h2>What are we building<br />or learning today?</h2>
-              <p className={"welcome-description [max-width:500px] [margin:15px_auto_30px] [color:var(--muted)] [font-size:14px] [line-height:1.7] max-[480px]:[margin:10px_auto_18px] max-[480px]:[font-size:13px] max-[480px]:[line-height:1.55]"}>Ask a question, explore an idea, or use your voice to get started.</p>
+              <p className={"welcome-description [max-width:560px] [margin:15px_auto_24px] [color:var(--muted)] [font-size:14px] [line-height:1.7] max-[480px]:[margin:10px_auto_18px] max-[480px]:[font-size:13px] max-[480px]:[line-height:1.55]"}>Your learning companion across Education, Digital Skills, and Entrepreneurship. Choose a hub or start with a quick action.</p>
+              <div className="ai-hub-grid" aria-label="Choose a learning hub">
+                {hubStarters.map((hub) => (
+                  <button key={hub.id} className="ai-hub-card" type="button" onClick={() => { setMode(hub.id); void send(hub.prompt, messages, hub.id); }}>
+                    <span className="ai-hub-icon" aria-hidden="true">{hub.icon}</span>
+                    <span className="ai-hub-copy"><strong>{hub.title}</strong><small>{hub.description}</small></span>
+                    <span className="ai-hub-arrow" aria-hidden="true">→</span>
+                  </button>
+                ))}
+              </div>
+              <p className="ai-quick-start-label">OR TRY A QUICK ACTION</p>
               <div className={"prompt-grid [display:grid] [grid-template-columns:repeat(2,minmax(0,1fr))] [gap:12px] [text-align:left] max-[860px]:[grid-template-columns:1fr] max-[380px]:[grid-template-columns:1fr] max-[380px]:[gap:9px] [@media_(min-width:381px)_and_(max-width:480px)]:[grid-template-columns:repeat(2,minmax(0,1fr))] [@media_(min-width:381px)_and_(max-width:480px)]:[gap:9px]"}>
                 <button className={"prompt-card [min-height:105px] [padding:17px] [border:1px_solid_var(--border)] [border-radius:14px] [background:var(--panel)] [color:var(--text)] [transition:.2s] [cursor:pointer] [&:hover]:[border-color:rgba(99,133,255,.6)] [&:hover]:[transform:translateY(-2px)] [&:hover]:[background:var(--panel-light)] [&>span]:[display:block] [&>span]:[color:var(--accent)] [&>span]:[font-size:19px] [&>span]:[margin-bottom:9px] [&_strong]:[display:block] [&_strong]:[font-size:13px] [&_small]:[display:block] [&_small]:[color:var(--muted)] [&_small]:[font-size:11px] [&_small]:[margin-top:5px] max-[480px]:[min-height:96px] max-[480px]:[padding:13px] max-[480px]:[&>span]:[margin-bottom:6px] max-[380px]:[min-height:74px] max-[380px]:[padding:12px] max-[380px]:[&>span]:[display:none] max-[380px]:[&_small]:[font-size:10px] [@media_(min-width:381px)_and_(max-width:480px)]:[min-height:104px] [@media_(min-width:381px)_and_(max-width:480px)]:[padding:12px] [@media_(min-width:381px)_and_(max-width:480px)]:[&_strong]:[font-size:12px] [@media_(min-width:381px)_and_(max-width:480px)]:[&_strong]:[line-height:1.35] [@media_(min-width:381px)_and_(max-width:480px)]:[&_small]:[font-size:10px] [@media_(min-width:381px)_and_(max-width:480px)]:[&_small]:[line-height:1.4]"} type="button" onClick={() => void send("Teach me HTML from the beginning with examples and a small exercise.")}><span aria-hidden="true">▤</span><strong>Learn something</strong><small>Understand a topic step by step</small></button>
                 <button className={"prompt-card [min-height:105px] [padding:17px] [border:1px_solid_var(--border)] [border-radius:14px] [background:var(--panel)] [color:var(--text)] [transition:.2s] [cursor:pointer] [&:hover]:[border-color:rgba(99,133,255,.6)] [&:hover]:[transform:translateY(-2px)] [&:hover]:[background:var(--panel-light)] [&>span]:[display:block] [&>span]:[color:var(--accent)] [&>span]:[font-size:19px] [&>span]:[margin-bottom:9px] [&_strong]:[display:block] [&_strong]:[font-size:13px] [&_small]:[display:block] [&_small]:[color:var(--muted)] [&_small]:[font-size:11px] [&_small]:[margin-top:5px] max-[480px]:[min-height:96px] max-[480px]:[padding:13px] max-[480px]:[&>span]:[margin-bottom:6px] max-[380px]:[min-height:74px] max-[380px]:[padding:12px] max-[380px]:[&>span]:[display:none] max-[380px]:[&_small]:[font-size:10px] [@media_(min-width:381px)_and_(max-width:480px)]:[min-height:104px] [@media_(min-width:381px)_and_(max-width:480px)]:[padding:12px] [@media_(min-width:381px)_and_(max-width:480px)]:[&_strong]:[font-size:12px] [@media_(min-width:381px)_and_(max-width:480px)]:[&_strong]:[line-height:1.35] [@media_(min-width:381px)_and_(max-width:480px)]:[&_small]:[font-size:10px] [@media_(min-width:381px)_and_(max-width:480px)]:[&_small]:[line-height:1.4]"} type="button" onClick={() => void send("Teach me JavaScript with a practical beginner project I can build today.")}><span aria-hidden="true">⌘</span><strong>Build with code</strong><small>Learn programming practically</small></button>
@@ -891,8 +1192,8 @@ function AiChat() {
           ) : (
             <div className={"messages [width:100%] [max-width:800px] [margin:0_auto] [display:flex] [flex-direction:column] [gap:24px] [padding-bottom:20px] max-[860px]:[gap:18px]"}>
               {messages.map((message, index) => (
-                <article key={`${message.role}-${index}`} className={(`message [display:flex] [gap:12px] [align-items:flex-start] animate-appear [width:100%] max-[380px]:[gap:8px]${message.role}`)}>
-                  <div className={"avatar [width:34px] [height:34px] [flex-shrink:0] [display:grid] [place-items:center] [border-radius:10px] [background:linear-gradient(135deg,#6385ff,#3197e9)] [font-size:13px] [font-weight:700] max-[380px]:[width:30px] max-[380px]:[height:30px] max-[380px]:[flex-basis:30px]"} aria-hidden="true">{message.role === "assistant" ? "✦" : "Y"}</div>
+                <article key={`${message.role}-${index}`} className={(`message [display:flex] [gap:12px] [align-items:flex-start] animate-appear [width:100%] max-[380px]:[gap:8px] ${message.role}`)}>
+                  <div className={"avatar [width:34px] [height:34px] [flex-shrink:0] [display:grid] [place-items:center] [border-radius:10px] [background:linear-gradient(135deg,#6385ff,#3197e9)] [font-size:13px] [font-weight:700] max-[380px]:[width:30px] max-[380px]:[height:30px] max-[380px]:[flex-basis:30px]"} aria-hidden="true">{message.role === "assistant" ? "✦" : (learnerProfile.displayName.trim().charAt(0) || "Y").toUpperCase()}</div>
                   <div className={"message-content [max-width:85%] [min-width:0] [flex:1] [display:flex] [flex-direction:column] [align-items:flex-end] max-[860px]:[max-width:calc(100%_-_42px)] max-[380px]:[max-width:calc(100%_-_38px)]"}>
                     <div className={"message-name [font-size:11px] [color:var(--muted)] [margin-bottom:7px]"}>{message.role === "assistant" ? "JACK AI" : "You"}</div>
                     <div className={(`bubble [color:#e5eaf5] [font-size:14.5px] [line-height:1.75] [overflow-wrap:anywhere] [white-space:normal] [background:#202b45] [padding:2px_0] [border-radius:18px_6px_18px_18px] [&_pre]:[background:#080f1e] [&_pre]:[border:1px_solid_rgba(255,255,255,.09)] [&_pre]:[border-radius:12px] [&_pre]:[padding:14px] [&_pre]:[overflow-x:auto] [&_pre]:[margin:12px_0] [&_pre]:[white-space:pre] [&_code]:[font-family:monospace] [&_code]:[background:#1e293b] [&_code]:[padding:2px_6px] [&_code]:[border-radius:4px] [&_code]:[font-size:13px] [&_pre_code]:[background:transparent] [&_pre_code]:[padding:0] [&_h1]:[font-family:'Space_Grotesk',sans-serif] [&_h1]:[margin:16px_0_8px_0] [&_h1]:[line-height:1.3] [&_h2]:[font-family:'Space_Grotesk',sans-serif] [&_h2]:[margin:18px_0_8px] [&_h2]:[line-height:1.3] [&_h3]:[font-family:'Space_Grotesk',sans-serif] [&_h3]:[margin:18px_0_8px] [&_h3]:[line-height:1.3] [&_ul]:[padding-left:22px] [&_ul]:[margin:8px_0_12px] [&_ol]:[padding-left:22px] [&_ol]:[margin:8px_0_12px] [&_li]:[margin:5px_0] [&_table]:[width:100%] [&_table]:[border-collapse:collapse] [&_table]:[display:block] [&_table]:[overflow-x:auto] [&_table]:[margin:12px_0] [&_table]:[font-size:13px] [&_table]:[border:1px_solid_var(--border)] [&_table]:[border-radius:10px] [&_th]:[border:1px_solid_var(--border)] [&_th]:[padding:10px_12px] [&_th]:[text-align:left] [&_th]:[white-space:nowrap] [&_td]:[border:1px_solid_var(--border)] [&_td]:[padding:10px_12px] [&_td]:[text-align:left] [&_td]:[white-space:nowrap] [&_th]:[background:var(--panel-light)] [&_th]:[color:var(--accent)] [&_p]:[margin:0_0_11px] [&_p:last-child]:[margin-bottom:0] [&_a]:[color:#9f9aff] [&_a]:[text-decoration:underline] [&_a]:[text-decoration-color:rgba(155,123,255,.38)] [&_a]:[text-underline-offset:3px] [&_a]:[overflow-wrap:anywhere] [&_a:hover]:[color:#c6c1ff] [&_a:hover]:[text-decoration-color:currentColor] [&_strong]:[color:#fff] [&_strong]:[font-weight:700] [&_em]:[color:#d7dced] [&_h2]:[color:#f5f7ff] [&_h3]:[color:#f5f7ff] [&_h4]:[margin:18px_0_8px] [&_h4]:[color:#f5f7ff] [&_h4]:[font-family:'Space_Grotesk',sans-serif] [&_h4]:[line-height:1.3] [&_h2]:[font-size:19px] [&_h3]:[font-size:16px] [&_h4]:[font-size:14px] [&_pre]:[max-width:100%] [&_pre]:[overflow:auto] [&_pre]:[color:#dfe7f7] [&_code]:[color:#c8c2ff] [&_pre_code]:[color:#e4eaf7] [&_blockquote]:[margin:12px_0] [&_blockquote]:[padding:9px_13px] [&_blockquote]:[border-left:3px_solid_var(--accent)] [&_blockquote]:[border-radius:0_9px_9px_0] [&_blockquote]:[background:rgba(99,133,255,.07)] [&_blockquote]:[color:#c7d0e1] [&_li]:[padding-left:3px] max-[380px]:[font-size:14px]${busy && index === messages.length - 1 && message.role === "assistant" ? "streaming" : ""}`)}>
@@ -930,5 +1231,5 @@ function AiChat() {
 }
 
 export default function AiPage() {
-  return <Suspense fallback={<p>Loading JACK AI…</p>}><AiChat /></Suspense>;
+  return <Suspense fallback={<div className="ai-page-loading" role="status"><span aria-hidden="true" />Preparing your learning space…</div>}><AiChat /></Suspense>;
 }

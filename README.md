@@ -24,7 +24,7 @@ The publishable key is designed for browser use. Never put a Supabase secret or 
 
 ## Contact form email
 
-The contact form submits to `/api/contact` and sends messages through Resend without opening the visitor’s email application. Add a server-only `RESEND_API_KEY` in `.env.local` and in the hosting provider’s production environment. The verified `ceojacklearninghub.com` sender is `CEO JACK Learning Hub <info@ceojacklearninghub.com>`; the visitor’s address is set as `Reply-To` so replies go back to them. Keep the key out of client code and never prefix it with `NEXT_PUBLIC_`.
+The contact form submits to `/api/contact` and sends messages through Resend without opening the visitor’s email application. Add a server-only `RESEND_API_KEY` in `.env.local` and in the hosting provider’s production environment. The verified `ceojacklearninghub.com` sender is `CEO JACK LEARNING HUB <info@ceojacklearninghub.com>`; the visitor’s address is set as `Reply-To` so replies go back to them. Keep the key out of client code and never prefix it with `NEXT_PUBLIC_`.
 
 Apply these SQL files to the project using the Supabase SQL Editor or Supabase CLI, in order:
 
@@ -54,9 +54,24 @@ After applying the migration and Auth settings, create an account, confirm it if
 
 Private pages verify signed claims on the server. The Next.js 16 `src/proxy.ts` refreshes Supabase cookies; API handlers independently authenticate requests, validate payloads, and rely on database RLS as a second authorization boundary.
 
-## Other services
+## JACK AI providers
 
-Set `GROQ_API_KEY` to enable JACK AI. AI conversation history and work plans remain on the learner's device; they are not included in Supabase persistence.
+JACK AI can use Groq or OpenAI. Provider API keys are server secrets: add them to `.env.local` for local development and to the deployment environment settings for production. Never add an AI key to a `NEXT_PUBLIC_` variable or browser code.
+
+JACK AI uses OpenAI as its primary provider for normal replies and live web searches. If an OpenAI request fails before streaming starts, it automatically retries through Groq as a backup (without live web search). Search is activated for clear web research or current-information requests, not just because a message mentions Google. Each provider bills usage through its own account.
+
+Example two-provider setup:
+
+```dotenv
+OPENAI_API_KEY=paste_your_openai_api_key_here
+OPENAI_MODEL=gpt-6-luna
+GROQ_API_KEY=paste_your_groq_api_key_here
+GROQ_MODEL=openai/gpt-oss-20b
+```
+
+Both API keys stay server-only. `OPENAI_API_KEY` is the primary; `GROQ_API_KEY` is used only as automatic backup. `OPENAI_MODEL` and `GROQ_MODEL` can override the model names. `AI_PROVIDER` and `AI_SEARCH_PROVIDER` are no longer needed. Restart the local development server after editing `.env.local`; for production, add the variables in Vercel Project Settings → Environment Variables and redeploy.
+
+JACK AI keeps its sign-in requirement, learner profile context, mode prompts, and rate limit. Conversation history and work plans remain on the learner's device; they are not included in Supabase persistence.
 
 ## Checks
 

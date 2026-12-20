@@ -63,7 +63,7 @@ function MfaForm() {
           const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId: unverified.id });
           if (removeError) throw removeError;
         }
-        const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "CEO JACK Learning Hub admin" });
+        const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "CEO JACK LEARNING HUB admin" });
         if (enrollError) throw enrollError;
         const image = await QRCode.toDataURL(data.totp.uri);
         if (!cancelled) {

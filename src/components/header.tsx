@@ -178,7 +178,7 @@ export function SiteHeader({ active = "/" }: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-[1000] border-b border-white/[.07] bg-[#080d1b]/95 text-[#f5f7ff] shadow-lg shadow-black/10 backdrop-blur-xl">
       <div className="mx-auto flex min-h-[76px] w-[min(1320px,calc(100%-2rem))] items-center justify-between gap-4 max-[600px]:min-h-[68px] max-[600px]:w-[calc(100%-1.25rem)]">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="CEO JACK Learning Hub home" onClick={closeMenu}>
+        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="CEO JACK LEARNING HUB home" onClick={closeMenu}>
           <Image src="/assets/images/logo1.webp" alt="" className="size-10 rounded-xl object-contain" width={40} height={40} priority />
           <span className="grid gap-1 leading-none">
             <strong className="text-[13px] font-bold tracking-[.08em]">CEO JACK</strong>

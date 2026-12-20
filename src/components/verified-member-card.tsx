@@ -28,7 +28,7 @@ export function VerifiedMemberCard({ card, qrImage, isVerified = false }: { card
 
       <header className="relative z-10 flex min-w-0 items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <SiteLogoMark className="size-8 shrink-0 rounded-lg object-cover ring-1 ring-white/30 sm:size-11" width={64} height={64} alt="CEO JACK Learning Hub crest" />
+          <SiteLogoMark className="size-8 shrink-0 rounded-lg object-cover ring-1 ring-white/30 sm:size-11" width={64} height={64} alt="CEO JACK LEARNING HUB crest" />
           <span className="grid min-w-0 leading-tight"><strong className="truncate text-[clamp(.55rem,1.6vw,.9rem)] font-black tracking-wide">CEO JACK</strong><small className="mt-1 truncate text-[clamp(.38rem,1vw,.58rem)] font-bold tracking-[.2em] text-white/70">LEARNING HUB</small></span>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/35 bg-black/20 px-2 py-1 text-[clamp(.38rem,1vw,.58rem)] font-extrabold tracking-wide text-white/90 sm:gap-1.5 sm:px-3">
@@ -38,7 +38,7 @@ export function VerifiedMemberCard({ card, qrImage, isVerified = false }: { card
 
       <div className="relative z-10 grid min-h-0 grid-cols-[minmax(55px,24%)_minmax(0,1fr)] items-center gap-[4%] py-[3%] sm:grid-cols-[minmax(90px,25%)_minmax(0,1fr)]">
         <div className="relative aspect-square overflow-hidden rounded-full border-[3px] border-white/80 bg-white/10 shadow-lg sm:border-4">
-          {card.photoUrl ? <NextImage fill sizes="(max-width: 640px) 22vw, 160px" unoptimized className="object-cover" src={card.photoUrl} alt={`${card.fullName}'s member portrait`} crossOrigin="anonymous" /> : <div className="grid size-full place-items-center p-2"><SiteLogoMark className="size-full object-contain" width={160} height={160} alt="CEO JACK Learning Hub logo placeholder" /></div>}
+          {card.photoUrl ? <NextImage fill sizes="(max-width: 640px) 22vw, 160px" unoptimized className="object-cover" src={card.photoUrl} alt={`${card.fullName}'s member portrait`} crossOrigin="anonymous" /> : <div className="grid size-full place-items-center p-2"><SiteLogoMark className="size-full object-contain" width={160} height={160} alt="CEO JACK LEARNING HUB logo placeholder" /></div>}
         </div>
         <div className="min-w-0 self-center">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">

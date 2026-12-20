@@ -97,7 +97,7 @@ export default async function PublicVerifiedMemberPage({ params }: PublicMemberP
       <section className="mx-auto grid w-full max-w-3xl justify-items-center px-4 py-8 sm:px-7 sm:py-12">
         <span className="text-[9px] font-extrabold tracking-[.18em] text-sky-300">OFFICIAL LEARNER COMMUNITY</span>
         <h1 className="mt-2 text-center text-2xl font-bold tracking-tight sm:text-3xl">Verified member</h1>
-        <p className="mt-2 mb-6 text-center text-sm text-slate-400">This is an official verified member of CEO JACK Learning Hub.</p>
+        <p className="mt-2 mb-6 text-center text-sm text-slate-400">This is an official verified member of CEO JACK LEARNING HUB.</p>
         <VerifiedMemberCard card={member.card} qrImage={member.qrImage} isVerified />
         <VerifiedMemberPublicActions card={member.card} isOwner={member.isOwner} />
       </section>

@@ -42,7 +42,7 @@ export default function AboutPage() {
             <div className={"about-visual reveal reveal-delay [position:relative] [width:100%] [display:flex] [align-items:center] [justify-content:center] [opacity:0] [transform:translateY(22px)] [transition:opacity_0.7s_ease,_transform_0.7s_ease] [transition-delay:0.08s]"}>
               <Image
                 src="/assets/images/banner.jpeg"
-                alt="CEO JACK Learning Hub — Learn, Create, Develop"
+                alt="CEO JACK LEARNING HUB — Learn, Create, Develop"
                 width={1200}
                 height={630}
                 sizes="(max-width: 1000px) 100vw, 50vw"
@@ -221,7 +221,7 @@ export default function AboutPage() {
               <div className={"map-line line-two [position:absolute] [height:1px] [background:linear-gradient(_90deg,_transparent,_rgba(99,_133,_255,_0.4),_transparent_)] [transform-origin:left_center] [width:190px] [top:54%] [left:43%] [transform:rotate(160deg)]"} />
               <div className={"map-line line-three [position:absolute] [height:1px] [background:linear-gradient(_90deg,_transparent,_rgba(99,_133,_255,_0.4),_transparent_)] [transform-origin:left_center] [width:190px] [top:54%] [right:43%] [transform:rotate(20deg)]"} />
               <div className={"map-node node-center [position:absolute] [width:125px] [height:125px] [display:flex] [flex-direction:column] [align-items:center] [justify-content:center] [border-radius:50%] [background:radial-gradient(_circle_at_40%_30%,_rgba(99,_133,_255,_0.18),_rgba(10,_17,_33,_0.97)_70%_)] [border:1px_solid_rgba(99,_133,_255,_0.25)] [box-shadow:0_0_70px_rgba(155,_123,_255,_0.1)] [&_strong]:[font-family:\"Space_Grotesk\",_sans-serif] [&_strong]:[font-size:28px] [&_small]:[margin-top:4px] [&_small]:[color:#6f7c92] [&_small]:[font-size:7px] [&_small]:[letter-spacing:0.13em] max-[560px]:[width:105px] max-[560px]:[height:105px] [z-index:2] [border-color:rgba(155,_123,_255,_0.38)] [&_strong]:[color:#83a2ff] max-[560px]:[&_strong]:[font-size:24px]"}>
-                <SiteLogoMark className={"about-map-logo [width:38px] [height:38px] [border-radius:8px] [object-fit:cover]"} width={80} height={80} alt="CEO JACK Learning Hub logo" />
+                <SiteLogoMark className={"about-map-logo [width:38px] [height:38px] [border-radius:8px] [object-fit:cover]"} width={80} height={80} alt="CEO JACK LEARNING HUB logo" />
                 <small>LEARNER</small>
               </div>
               <div className={"map-node node-education [position:absolute] [width:95px] [height:95px] [display:flex] [flex-direction:column] [align-items:center] [justify-content:center] [border-radius:50%] [background:radial-gradient(_circle_at_40%_30%,_rgba(99,_133,_255,_0.18),_rgba(10,_17,_33,_0.97)_70%_)] [border:1px_solid_rgba(99,_133,_255,_0.25)] [box-shadow:0_20px_50px_rgba(0,_0,_0,_0.25)] [&_strong]:[font-family:\"Space_Grotesk\",_sans-serif] [&_strong]:[font-size:19px] [&_small]:[margin-top:4px] [&_small]:[color:#6f7c92] [&_small]:[font-size:7px] [&_small]:[letter-spacing:0.13em] max-[560px]:[width:78px] max-[560px]:[height:78px] [top:25px] [left:50%] [transform:translateX(-50%)] max-[780px]:[top:10px]"}>

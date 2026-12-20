@@ -16,7 +16,7 @@ function ResetShell({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-white px-4 py-8 text-neutral-950 sm:px-6">
       <section className="w-full max-w-[400px] rounded-3xl border border-neutral-100 bg-white px-6 py-8 sm:px-10 sm:py-10">
-        <Link href="/" className="mb-8 inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black" aria-label="CEO JACK Learning Hub home">
+        <Link href="/" className="mb-8 inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black" aria-label="CEO JACK LEARNING HUB home">
           <span className="grid size-10 place-items-center rounded-full bg-black text-sm font-extrabold text-white">CJ</span>
           <span className="leading-tight"><strong className="block text-sm font-bold">CEO JACK</strong><span className="text-[10px] font-semibold tracking-[0.16em] text-neutral-500">LEARNING HUB</span></span>
         </Link>

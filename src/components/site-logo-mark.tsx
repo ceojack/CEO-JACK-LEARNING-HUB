@@ -7,6 +7,6 @@ type SiteLogoMarkProps = {
   alt?: string;
 };
 
-export function SiteLogoMark({ className, width = 42, height = 42, alt = "CEO JACK Learning Hub logo" }: SiteLogoMarkProps) {
+export function SiteLogoMark({ className, width = 42, height = 42, alt = "CEO JACK LEARNING HUB logo" }: SiteLogoMarkProps) {
   return <Image src="/assets/images/logo1.webp" alt={alt} className={className} width={width} height={height} sizes={`${width}px`} />;
 }

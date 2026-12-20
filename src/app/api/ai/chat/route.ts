@@ -3,6 +3,7 @@ import { getAuthenticatedClient } from "@/src/utils/supabase/auth";
 import { isSupabaseConfigured } from "@/src/utils/supabase/config";
 import { clientRateLimitKey, consumeRateLimit } from "@/src/utils/rate-limit";
 import { readJsonBody } from "@/src/utils/read-json";
+import { AiProviderError, chooseAiProvider, streamAiReply } from "@/src/utils/ai/providers";
 
 const systemPrompts: Record<string, string> = {
   general:
@@ -10,9 +11,9 @@ const systemPrompts: Record<string, string> = {
   education:
     "You are JACK AI in Education Mode. Teach concepts clearly at the learner's level. Explain the reasoning, use a worked example when useful, and help the learner practise rather than only giving an unexplained answer.",
   coding:
-    "You are JACK AI in Coding Mode. Help users understand, write, and debug code. Give complete, runnable examples when appropriate, name assumptions and relevant versions, explain important choices, and suggest a practical way to verify the result.",
+    "You are JACK AI in the Digital Skills Hub. Help learners build practical digital confidence across coding, productivity tools, design, online safety, and technology basics. Give beginner-friendly steps, define unfamiliar terms, and use a small hands-on exercise where useful. When helping with code, provide complete runnable examples, note relevant versions, and explain how to verify the result.",
   business:
-    "You are JACK AI in Business Mode. Help turn ideas into practical, testable steps. Consider the customer, evidence, costs, risks, and the smallest useful next experiment. Make assumptions clear and avoid promising business outcomes.",
+    "You are JACK AI in the Entrepreneurship Hub. Help learners shape and test business ideas with practical, evidence-led guidance. Consider the customer, problem, offer, costs, risks, and the smallest useful next experiment. Make assumptions clear and avoid promising business outcomes.",
 };
 
 type ChatPayload = {
@@ -62,14 +63,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ reply: "Please send a message." }, { status: 400 });
   }
 
-  const groqKey = process.env.GROQ_API_KEY;
-  if (!groqKey) {
-    return NextResponse.json(
-      { reply: "AI responses are temporarily unavailable because the service is not configured. Please try again later." },
-      { status: 503 },
-    );
-  }
-
   let learner = body.profile;
   if (auth) {
     try {
@@ -116,75 +109,41 @@ Organize responses for easy scanning. Use a short opening answer, descriptive Ma
         .filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string")
         .map((item) => ({ role: item.role, content: item.content.slice(-1_500) }))
     : [];
-  const explicitSearchRequest = /\b(search|web search|look up|find online|browse the web|google|latest|current|today|recent)\b/i.test(message);
+  // Use OpenAI web search only for clear research/current-information requests.
+  // Avoid triggering billable search just because a learner mentions Google.
+  const explicitSearchRequest = /\b(web search|search (?:the )?(?:web|internet|online)|look up|find (?:online|on the web)|browse (?:the )?(?:web|internet)|latest|current|today|recent)\b/i.test(message);
 
-  let groqRes: Response;
-  let data: { error?: { message?: string } };
+  const provider = chooseAiProvider(explicitSearchRequest);
+  if (!provider) {
+    return jsonReply(
+      explicitSearchRequest
+        ? "Live web search needs OPENAI_API_KEY. Add it to the server environment and try again."
+        : "JACK AI is not configured. Add OPENAI_API_KEY and, optionally, GROQ_API_KEY as the backup provider.",
+      503,
+    );
+  }
 
   try {
-    groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${groqKey}`,
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-oss-20b",
-        messages: [{ role: "system", content: systemContent }, ...history, { role: "user", content: message }],
-        temperature: 0.45,
-        max_completion_tokens: 1200,
-        ...(explicitSearchRequest ? {
-          tools: [{ type: "browser_search" }],
-          tool_choice: "required",
-        } : {}),
-        stream: !explicitSearchRequest,
-      }),
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(60_000)]),
+    return await streamAiReply({
+      provider,
+      systemPrompt: systemContent,
+      history,
+      message,
+      useWebSearch: explicitSearchRequest,
+      signal: request.signal,
     });
   } catch (error) {
-    const timedOut = error instanceof Error && error.name === "TimeoutError";
-    console.error(
-      timedOut ? "Groq chat request timed out." : "Could not connect to the Groq chat API.",
-      error instanceof Error ? error.message : "Unknown network error"
-    );
+    const providerError = error instanceof AiProviderError ? error : null;
+    if (!providerError) console.error("Unexpected JACK AI provider error:", error);
     return NextResponse.json(
+      { reply: providerError?.message || "JACK AI couldn’t connect to its provider. Please try again." },
       {
-        reply: timedOut
-          ? "The AI service took too long to respond. Please try again."
-          : "JACK AI couldn’t connect to its provider. Check the server’s internet access and try again.",
+        status: providerError?.status || 503,
+        headers: {
+          "Cache-Control": "private, no-store",
+          ...(providerError?.retryAfter ? { "Retry-After": providerError.retryAfter } : {}),
+        },
       },
-      { status: 503 }
     );
   }
-
-  if (!groqRes.ok) {
-    data = (await groqRes.json().catch(() => ({}))) as typeof data;
-    if (groqRes.status === 429) {
-      return NextResponse.json(
-        { reply: "JACK AI is handling many requests right now. Please wait a few seconds, then try again." },
-        { status: 429, headers: { "Retry-After": groqRes.headers.get("retry-after") || "4" } },
-      );
-    }
-    console.error("Groq chat request failed:", groqRes.status, data.error?.message);
-    return jsonReply("The AI service could not complete that request.", 500);
-  }
-
-  if (explicitSearchRequest) {
-    const completion = await groqRes.json().catch(() => null) as {
-      choices?: { message?: { content?: string | null } }[];
-    } | null;
-    const reply = completion?.choices?.[0]?.message?.content?.trim();
-    return NextResponse.json(
-      { reply: reply || "I couldn’t find a useful answer from that search. Try rephrasing your question." },
-      { headers: { "Cache-Control": "private, no-store" } },
-    );
-  }
-
-  return new Response(groqRes.body, {
-    headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "private, no-store, no-transform",
-      "X-Accel-Buffering": "no",
-    },
-  });
 }
